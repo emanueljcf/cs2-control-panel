@@ -5,6 +5,7 @@ const settingsStore = require('./settingsStore');
 const registry = require('./convarRegistry');
 const firewall = require('./firewall');
 const rcon = require('./rcon');
+const { getLanIp } = require('./network');
 
 function readRuntime() {
   return settingsStore.readJson(paths.RUNTIME_JSON, null);
@@ -88,6 +89,7 @@ function buildLaunchArgs() {
     '-maxplayers', String(server.maxplayers),
     '+map', server.activeMap,
     '-port', String(server.port),
+    '+ip', getLanIp(),
     '+sv_lan', String(server.sv_lan ? 1 : 0),
     '+game_type', String(gameType),
     '+game_mode', String(gameMode),
