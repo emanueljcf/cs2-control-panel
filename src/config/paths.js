@@ -44,6 +44,7 @@ module.exports = {
   CS2_BANNED_USER_CFG: path.join(CS2_ROOT, 'game', 'csgo', 'banned_user.cfg'),
   CS2_BANNED_IP_CFG: path.join(CS2_ROOT, 'game', 'csgo', 'banned_ip.cfg'),
   BANS_LOG_JSON: path.join(PROJECT_ROOT, 'state', `bans.${currentEnv()}.json`),
+  ROUND_REVERTS_JSON: path.join(PROJECT_ROOT, 'state', `round-reverts.${currentEnv()}.json`),
   TEMPLATES_DIR: path.join(PROJECT_ROOT, 'config', 'templates'),
   GAMEMODES_DIR: path.join(PROJECT_ROOT, 'config', 'gamemodes'),
   PRESETS_JSON: path.join(PROJECT_ROOT, 'config', 'presets.json'),
