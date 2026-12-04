@@ -158,6 +158,8 @@ button.danger { background: var(--danger-soft); color: var(--danger); border: 1p
 button.danger:hover { background: var(--danger); color: white; }
 button.live { background: var(--live-soft); color: var(--live); border: 1px solid rgba(63, 185, 80, 0.3); }
 button.live:hover { background: var(--live); color: #06160a; }
+button.caution { background: var(--warning-soft); color: var(--warning); border: 1px solid rgba(210, 153, 34, 0.3); }
+button.caution:hover { background: var(--warning); color: #241a02; }
 
 .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 .live-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }

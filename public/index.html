@@ -114,7 +114,7 @@
         <h2>Definições do servidor</h2>
         <p class="hint">Inclui regras gerais que se aplicam sempre, em qualquer modo/preset (ex: limite de desequilíbrio entre equipas) — ao contrário das "Definições por modo", estas guardam-se sempre diretamente.</p>
         <div id="server-settings-form" class="settings-categories"></div>
-        <button id="btn-save-server-settings" class="secondary">Guardar</button>
+        <button id="btn-save-server-settings" class="primary">Guardar (fica para sempre)</button>
         <p id="server-settings-feedback" class="hint"></p>
         <hr class="divider" />
         <h2>Mudar password do painel</h2>
@@ -132,6 +132,7 @@
     <div class="row">
       <section class="card">
         <h2>Definições por modo</h2>
+        <p class="warning">⚠ Diferente da secção acima: aqui <strong>nada fica guardado</strong> a não ser que uses "Guardar neste preset" ou "Guardar como preset com nome...". O botão "Aplicar" só testa o valor no servidor agora — perde-se no próximo arranque.</p>
         <div class="live-row">
           <label>Editar modo:</label>
           <select id="settings-mode-select"></select>
@@ -143,7 +144,7 @@
         <textarea id="raw-overrides" rows="4" placeholder="mp_exemplo 1&#10;outro_convar valor"></textarea>
 
         <div class="actions">
-          <button id="btn-apply-mode-settings" class="live">Aplicar (ao vivo, não guarda)</button>
+          <button id="btn-apply-mode-settings" class="caution">⚠ Testar agora (não grava)</button>
           <button id="btn-update-preset" class="live hidden">Guardar neste preset</button>
           <button id="btn-save-as-preset" class="secondary">Guardar como preset com nome...</button>
         </div>
