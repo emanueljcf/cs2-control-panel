@@ -166,6 +166,14 @@ button.caution:hover { background: var(--warning); color: #241a02; }
 .live-row label { font-size: 13px; color: var(--muted); min-width: fit-content; }
 
 .hint { color: var(--muted); font-size: 12.5px; margin: 8px 0 0; line-height: 1.5; }
+
+.round-backups-list { max-height: 220px; overflow-y: auto; margin-top: 8px; border: 1px solid var(--border); border-radius: 8px; }
+.round-backups-list:empty { display: none; }
+.round-backup-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 12px; font-size: 13px; border-bottom: 1px solid var(--border); }
+.round-backup-row:last-child { border-bottom: none; }
+.round-backup-row.is-current { color: var(--muted); }
+.round-backup-row .round-backup-label strong { color: var(--text); }
+.round-backup-row button { padding: 4px 10px; font-size: 12.5px; }
 .error { color: var(--danger); font-size: 13px; }
 .warning {
   color: var(--warning);

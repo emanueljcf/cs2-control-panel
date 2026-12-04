@@ -60,33 +60,15 @@ async function initDashboard() {
     const result = await api.restartRound();
     showLiveFeedback(result);
   });
-  document.getElementById('btn-revert-rounds').addEventListener('click', async () => {
+  document.getElementById('btn-revert-rounds').addEventListener('click', () => {
     const rounds = Number(document.getElementById('revert-rounds-input').value);
     if (!Number.isInteger(rounds) || rounds < 1) return;
-    const statusEl = document.getElementById('revert-rounds-status');
-
-    // Vai buscar a lista mais recente agora (o estado no ecrã pode ter até
-    // 10s, ver o setInterval mais abaixo) para a confirmação mostrar sempre
-    // a ronda real para onde se vai voltar, mesmo que uma ronda tenha
-    // terminado entretanto.
-    const { backups } = await api.getRoundBackups();
-    const target = backups[rounds];
-    if (!target) {
-      statusEl.textContent = 'Não há histórico suficiente para reverter essa quantidade de rondas.';
-      statusEl.className = 'warning';
-      return;
-    }
-    if (!confirm(`Isto repõe o jogo tal como estava no fim da ronda ${target.round} (placar, dinheiro, equipamento) e continua a partir daí. Continuar?`)) return;
-
-    try {
-      const result = await api.revertRounds(rounds);
-      showLiveFeedback(result);
-      statusEl.textContent = `Revertido — o jogo voltou ao fim da ronda ${result.restoredToRound}.`;
-      statusEl.className = 'hint';
-    } catch (err) {
-      showLiveFeedback({ applied: false, warning: err.message });
-      refreshRoundBackupsStatus();
-    }
+    performRevertRounds(rounds);
+  });
+  document.getElementById('round-backups-list').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-revert-rounds]');
+    if (!btn) return;
+    performRevertRounds(Number(btn.dataset.revertRounds));
   });
   refreshRoundBackupsStatus();
   document.getElementById('btn-reset-warmup').addEventListener('click', async () => {
@@ -410,11 +392,70 @@ async function refreshPauseState() {
   }
 }
 
+// Reverter N rondas repõe o estado logo a seguir à N-ésima ronda mais
+// recente (backups[0] é a ronda atual/mais recente, por isso N conta a
+// partir daí). Partilhado entre o botão principal e cada linha da lista.
+async function performRevertRounds(rounds) {
+  const statusEl = document.getElementById('revert-rounds-status');
+
+  // Vai buscar a lista mais recente agora (o estado no ecrã pode ter até
+  // 10s, ver o setInterval mais abaixo) para a confirmação mostrar sempre
+  // a ronda real para onde se vai voltar, mesmo que uma ronda tenha
+  // terminado entretanto.
+  const { backups } = await api.getRoundBackups();
+  const target = backups[rounds];
+  if (!target) {
+    statusEl.textContent = 'Não há histórico suficiente para reverter essa quantidade de rondas.';
+    statusEl.className = 'warning';
+    return;
+  }
+  if (!confirm(`Isto repõe o jogo tal como estava no fim da ronda ${target.round} (placar, dinheiro, equipamento) e continua a partir daí. Continuar?`)) return;
+
+  try {
+    const result = await api.revertRounds(rounds);
+    showLiveFeedback(result);
+    statusEl.textContent = `Revertido — o jogo voltou ao fim da ronda ${result.restoredToRound}.`;
+    statusEl.className = 'hint';
+  } catch (err) {
+    showLiveFeedback({ applied: false, warning: err.message });
+  } finally {
+    refreshRoundBackupsStatus();
+  }
+}
+
+function formatRelativeTime(mtimeMs) {
+  const seconds = Math.max(0, Math.round((Date.now() - mtimeMs) / 1000));
+  if (seconds < 60) return `há ${seconds}s`;
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `há ${minutes} min`;
+  const hours = Math.round(minutes / 60);
+  return `há ${hours}h`;
+}
+
+// backups vem ordenado do mais recente (índice 0) para o mais antigo - o
+// mesmo índice é o "nº de rondas a reverter" que a API espera.
+function renderRoundBackupsList(backups) {
+  const list = document.getElementById('round-backups-list');
+  if (!backups.length) {
+    list.innerHTML = '';
+    return;
+  }
+  list.innerHTML = backups.map((b, i) => {
+    const label = i === 0
+      ? `<span class="round-backup-label">Ronda <strong>${b.round}</strong> — atual</span>`
+      : `<span class="round-backup-label">Ronda <strong>${b.round}</strong> — ${formatRelativeTime(b.mtimeMs)}</span>`;
+    const action = i === 0
+      ? ''
+      : `<button type="button" class="danger" data-revert-rounds="${i}">Reverter até aqui (-${i})</button>`;
+    return `<div class="round-backup-row${i === 0 ? ' is-current' : ''}">${label}${action}</div>`;
+  }).join('');
+}
+
 async function refreshRoundBackupsStatus() {
   const el = document.getElementById('revert-rounds-status');
   const input = document.getElementById('revert-rounds-input');
   try {
-    const { latestRound, earliestRound, maxRevertRounds } = await api.getRoundBackups();
+    const { latestRound, earliestRound, maxRevertRounds, backups } = await api.getRoundBackups();
     if (latestRound === null) {
       el.textContent = 'Ainda sem backups de ronda guardados (fica disponível assim que a ronda atual terminar).';
       input.max = '';
@@ -425,6 +466,7 @@ async function refreshRoundBackupsStatus() {
       el.textContent = `Histórico disponível: ronda ${earliestRound} a ${latestRound} (podes reverter até ${maxRevertRounds} ronda${maxRevertRounds > 1 ? 's' : ''}).`;
       input.max = String(maxRevertRounds);
     }
+    renderRoundBackupsList(backups);
   } catch (_) {
     el.textContent = '';
   }
