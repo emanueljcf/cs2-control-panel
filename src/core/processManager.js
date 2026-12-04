@@ -86,6 +86,7 @@ function buildLaunchArgs() {
 
   const args = [
     '-dedicated', '-console', '-usercon',
+    '-allow_round_backup_files',
     '-maxplayers', String(server.maxplayers),
     '+map', server.activeMap,
     '-port', String(server.port),
