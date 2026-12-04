@@ -18,8 +18,9 @@ const CONVARS = [
   { key: 'mp_timelimit', label: 'Limite de tempo do mapa (min, 0 = sem limite)', category: 'Tempos de ronda', type: 'int', min: 0, max: 120, step: 1, default: 0, modes: MODES, liveApplicable: true },
 
   // --- Aquecimento ---
-  // mp_warmuptime / mp_warmup_pausetimer / mp_endwarmup_player_count sao
-  // houseRule: true -> regra geral do servidor (ver nota mais abaixo em
+  // mp_warmuptime / mp_warmup_pausetimer / mp_endwarmup_player_count /
+  // mp_warmuptime_all_players_connected sao houseRule: true -> regra geral
+  // do servidor (ver nota mais abaixo em
   // "Jogadores / bots"). Garantem, independentemente do preset/modo ativo,
   // que o jogo fica em aquecimento a aguardar jogadores em vez de arrancar
   // por tempo ou com poucos jogadores (confirmado nesta sessao que
@@ -28,7 +29,7 @@ const CONVARS = [
   { key: 'mp_warmuptime', label: 'Duração máxima do aquecimento (seg, alto = só acaba pelo nº de jogadores)', category: 'Aquecimento', type: 'int', min: 5, max: 999999, step: 5, default: 999999, modes: MODES, liveApplicable: true, houseRule: true },
   { key: 'mp_warmup_pausetimer', label: 'Pausar o temporizador de aquecimento', category: 'Aquecimento', type: 'bool', default: false, modes: MODES, liveApplicable: true, houseRule: true },
   { key: 'mp_endwarmup_player_count', label: 'Nº de jogadores que termina o aquecimento e começa o jogo', category: 'Aquecimento', type: 'int', min: 1, max: 64, step: 1, default: 10, modes: MODES, liveApplicable: true, houseRule: true },
-  { key: 'mp_warmuptime_all_players_connected', label: 'Tempo de aquecimento após todos os jogadores se juntarem (seg)', category: 'Aquecimento', type: 'int', min: 0, max: 600, step: 1, default: 6, modes: MODES, liveApplicable: true },
+  { key: 'mp_warmuptime_all_players_connected', label: 'Tempo de aquecimento após todos os jogadores se juntarem (seg)', category: 'Aquecimento', type: 'int', min: 0, max: 600, step: 1, default: 6, modes: MODES, liveApplicable: true, houseRule: true },
 
   // --- Rondas / vitória ---
   { key: 'mp_maxrounds', label: 'Nº de rondas da partida', category: 'Rondas', type: 'int', min: 0, max: 99, step: 1, default: 24, modes: MODES, liveApplicable: true },
