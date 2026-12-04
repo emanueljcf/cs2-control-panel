@@ -7,6 +7,7 @@ const path = require('path');
 const paths = require('../config/paths');
 const registry = require('./convarRegistry');
 const settingsStore = require('./settingsStore');
+const revertLog = require('./revertLog');
 
 function getPrefix() {
   const server = settingsStore.getServer();
@@ -18,6 +19,121 @@ function getPrefix() {
 
 function escapeRegExp(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// --- Parser minimo do formato KeyValues/VDF usado pelos ficheiros de
+// backup de ronda (mesmo formato de config do motor Source). So precisamos
+// de ler de volta um subconjunto de campos (ver readRoundInfo) - nao
+// validamos nem preservamos tudo, so o suficiente para nao rebentar com
+// blocos aninhados (Items/MatchStats/WeaponPurchases) que nao nos
+// interessam.
+function parseKeyValues(text) {
+  let i = 0;
+  const n = text.length;
+
+  function skipWs() {
+    while (i < n) {
+      const c = text[i];
+      if (c === ' ' || c === '\t' || c === '\r' || c === '\n') { i++; continue; }
+      if (c === '/' && text[i + 1] === '/') { while (i < n && text[i] !== '\n') i++; continue; }
+      break;
+    }
+  }
+
+  function readToken() {
+    skipWs();
+    if (i >= n) return null;
+    if (text[i] === '{' || text[i] === '}') return text[i++];
+    if (text[i] === '"') {
+      i++;
+      let out = '';
+      while (i < n && text[i] !== '"') {
+        if (text[i] === '\\' && i + 1 < n) { out += text[i + 1]; i += 2; continue; }
+        out += text[i]; i++;
+      }
+      i++; // fecha aspas
+      return out;
+    }
+    const start = i;
+    while (i < n && !/\s|[{}]/.test(text[i])) i++;
+    return text.slice(start, i);
+  }
+
+  function assign(obj, key, value) {
+    if (Object.prototype.hasOwnProperty.call(obj, key)) {
+      if (Array.isArray(obj[key])) obj[key].push(value);
+      else obj[key] = [obj[key], value];
+    } else {
+      obj[key] = value;
+    }
+  }
+
+  function parseObject() {
+    const obj = {};
+    while (true) {
+      skipWs();
+      if (i >= n || text[i] === '}') { i++; break; }
+      const key = readToken();
+      if (key === null) break;
+      skipWs();
+      if (text[i] === '{') {
+        i++;
+        assign(obj, key, parseObject());
+      } else {
+        assign(obj, key, readToken());
+      }
+    }
+    return obj;
+  }
+
+  skipWs();
+  const rootKey = readToken();
+  skipWs();
+  if (rootKey === null || text[i] !== '{') return {};
+  i++;
+  return { [rootKey]: parseObject() };
+}
+
+// Extrai só o que a UI mostra (placar e jogadores) de um backup de ronda -
+// nunca deixa um ficheiro malformado/inesperado rebentar a lista inteira.
+function readRoundInfo(filePath) {
+  try {
+    const text = fs.readFileSync(filePath, 'utf8');
+    const root = parseKeyValues(text)?.SaveFile;
+    if (!root) return null;
+
+    const players = [];
+    for (const teamKey of ['PlayersOnTeam1', 'PlayersOnTeam2']) {
+      const team = root[teamKey];
+      if (!team || typeof team !== 'object') continue;
+      for (const steamid of Object.keys(team)) {
+        const p = team[steamid];
+        if (!p || typeof p !== 'object') continue;
+        players.push({
+          team: teamKey === 'PlayersOnTeam1' ? 1 : 2,
+          name: p.name || steamid,
+          kills: Number(p.kills ?? 0),
+          deaths: Number(p.deaths ?? 0),
+          assists: Number(p.assists ?? 0),
+          cash: Number(p.cash ?? 0),
+        });
+      }
+    }
+
+    const score = root.FirstHalfScore
+      ? { team1: Number(root.FirstHalfScore.team1 ?? 0), team2: Number(root.FirstHalfScore.team2 ?? 0) }
+      : null;
+
+    let timestampMs = null;
+    if (root.timestamp) {
+      const parsed = new Date(root.timestamp.replace(' ', 'T'));
+      if (!Number.isNaN(parsed.getTime())) timestampMs = parsed.getTime();
+    }
+
+    return { timestamp: root.timestamp || null, timestampMs, map: root.map || null, score, players };
+  } catch (_) {
+    return null;
+  }
 }
 
 // Não sabemos ao certo o padrão exato de nome gerado pelo motor (pode levar
@@ -48,14 +164,51 @@ function list() {
   for (const name of names) {
     const match = name.match(pattern);
     if (!match) continue;
+    const filePath = path.join(paths.CS2_CSGO_DIR, name);
     let mtimeMs = 0;
     try {
-      mtimeMs = fs.statSync(path.join(paths.CS2_CSGO_DIR, name)).mtimeMs;
+      mtimeMs = fs.statSync(filePath).mtimeMs;
     } catch (_) { /* ficheiro pode ter sido removido entre o readdir e o stat */ }
-    backups.push({ round: Number(match[1]), file: name, mtimeMs });
+    backups.push({ round: Number(match[1]), file: name, mtimeMs, info: readRoundInfo(filePath) });
   }
   backups.sort((a, b) => b.mtimeMs - a.mtimeMs);
   return backups;
 }
 
-module.exports = { list, getPrefix };
+// Anota cada backup com o histórico de reversões do painel (revertLog):
+// - revertPoints: esta ronda foi, em algum momento, o destino de um
+//   "reverter rondas" (ponto a partir do qual o jogo recomeçou).
+// - resultsFromRevert: esta ronda é a primeira a terminar depois de uma
+//   reversão - ou seja, é uma ronda "nova" que pode reutilizar um número já
+//   usado antes do retrocesso (o motor não soube/quis saltar números).
+// Tudo calculado a partir do log, nunca guardado no proprio backup - por
+// isso um backup pode ganhar novas anotações mesmo depois de escrito.
+function annotateReverts(backups) {
+  const events = revertLog.getLog();
+  if (!events.length) return backups;
+
+  const byMtimeAsc = [...backups].sort((a, b) => a.mtimeMs - b.mtimeMs);
+  const resultFor = new Map(); // file -> evento que lhe deu origem (o mais recente antes dele)
+  for (const ev of events) {
+    const at = new Date(ev.at).getTime();
+    if (Number.isNaN(at)) continue;
+    const next = byMtimeAsc.find((b) => b.mtimeMs > at);
+    if (!next) continue;
+    const current = resultFor.get(next.file);
+    if (!current || at > new Date(current.at).getTime()) resultFor.set(next.file, ev);
+  }
+
+  return backups.map((b) => {
+    const revertPoints = events
+      .filter((ev) => ev.toRound === b.round)
+      .map((ev) => ({ at: ev.at, revertedRounds: ev.revertedRounds }));
+    const resultsFromRevert = resultFor.get(b.file) || null;
+    return {
+      ...b,
+      ...(revertPoints.length ? { revertPoints } : {}),
+      ...(resultsFromRevert ? { resultsFromRevert: { at: resultsFromRevert.at, toRound: resultsFromRevert.toRound, revertedRounds: resultsFromRevert.revertedRounds } } : {}),
+    };
+  });
+}
+
+module.exports = { list, getPrefix, annotateReverts };

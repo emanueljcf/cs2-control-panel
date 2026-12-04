@@ -2,6 +2,7 @@ const express = require('express');
 const rcon = require('../core/rcon');
 const processManager = require('../core/processManager');
 const roundBackups = require('../core/roundBackups');
+const revertLog = require('../core/revertLog');
 
 const router = express.Router();
 
@@ -41,7 +42,7 @@ router.post('/restart-round', liveOnly(async (req, res) => {
 // para a mais antiga. Não exige o servidor a correr: útil para a UI mostrar
 // o histórico mesmo parado.
 router.get('/round-backups', (req, res) => {
-  const backups = roundBackups.list();
+  const backups = roundBackups.annotateReverts(roundBackups.list());
   // maxRevertRounds: é preciso o backup ANTERIOR ao mais recente para poder
   // reverter 1 ronda - com só 1 backup na lista não há nenhum sítio para
   // onde voltar.
@@ -88,6 +89,10 @@ router.post('/revert-rounds', liveOnly(async (req, res) => {
   }
 
   await rcon.restoreRoundBackup(target.file);
+  // Fica registado aqui (o motor não guarda isto em lado nenhum) para a
+  // lista do painel poder marcar depois tanto esta ronda-destino como a
+  // ronda nova que vier a seguir - ver roundBackups.annotateReverts.
+  revertLog.addEntry({ revertedRounds: rounds, toRound: target.round, toRoundFile: target.file });
   res.json({ applied: true, live: true, revertedRounds: rounds, restoredToRound: target.round });
 }));
 

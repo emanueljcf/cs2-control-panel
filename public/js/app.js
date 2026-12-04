@@ -432,8 +432,19 @@ function formatRelativeTime(mtimeMs) {
   return `há ${hours}h`;
 }
 
+function formatClockTime(ms) {
+  if (!ms) return '';
+  return new Date(ms).toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 // backups vem ordenado do mais recente (índice 0) para o mais antigo - o
-// mesmo índice é o "nº de rondas a reverter" que a API espera.
+// mesmo índice é o "nº de rondas a reverter" que a API espera. "info" (placar,
+// mapa, jogadores) vem de ler o próprio ficheiro de backup - pode faltar se
+// o ficheiro for de um formato inesperado (ver roundBackups.readRoundInfo).
 function renderRoundBackupsList(backups) {
   const list = document.getElementById('round-backups-list');
   if (!backups.length) {
@@ -441,13 +452,37 @@ function renderRoundBackupsList(backups) {
     return;
   }
   list.innerHTML = backups.map((b, i) => {
+    const when = b.info?.timestampMs ? formatClockTime(b.info.timestampMs) : formatRelativeTime(b.mtimeMs);
     const label = i === 0
-      ? `<span class="round-backup-label">Ronda <strong>${b.round}</strong> — atual</span>`
-      : `<span class="round-backup-label">Ronda <strong>${b.round}</strong> — ${formatRelativeTime(b.mtimeMs)}</span>`;
+      ? `<span class="round-backup-label">Ronda <strong>${b.round}</strong> — ${when} — atual</span>`
+      : `<span class="round-backup-label">Ronda <strong>${b.round}</strong> — ${when}</span>`;
     const action = i === 0
       ? ''
       : `<button type="button" class="danger" data-revert-rounds="${i}">Reverter até aqui (-${i})</button>`;
-    return `<div class="round-backup-row${i === 0 ? ' is-current' : ''}">${label}${action}</div>`;
+
+    let detail = '';
+    if (b.info) {
+      const parts = [];
+      if (b.info.score) parts.push(`Placar ${b.info.score.team1}-${b.info.score.team2}`);
+      if (b.info.map) parts.push(escapeHtml(b.info.map));
+      if (b.info.players?.length) {
+        parts.push(b.info.players.map((p) => `${escapeHtml(p.name)} ${p.kills}K/${p.deaths}D/${p.assists}A`).join(' · '));
+      }
+      if (parts.length) detail = `<div class="round-backup-detail">${parts.join(' · ')}</div>`;
+    }
+
+    let notes = '';
+    if (b.revertPoints?.length) {
+      notes += b.revertPoints.map((rp) => `<div class="round-backup-note revert-point">⟲ A partir daqui houve um retrocesso de ${rp.revertedRounds} ronda(s) (em ${formatClockTime(new Date(rp.at).getTime())})</div>`).join('');
+    }
+    if (b.resultsFromRevert) {
+      notes += `<div class="round-backup-note revert-result">↩ Ronda resultante de um retrocesso para a ronda ${b.resultsFromRevert.toRound} (em ${formatClockTime(new Date(b.resultsFromRevert.at).getTime())})</div>`;
+    }
+
+    return `<div class="round-backup-row${i === 0 ? ' is-current' : ''}">`
+      + `<div class="round-backup-row-header">${label}${action}</div>`
+      + detail + notes
+      + `</div>`;
   }).join('');
 }
 
