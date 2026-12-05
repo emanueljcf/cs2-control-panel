@@ -34,7 +34,7 @@ router.get('/settings', (req, res) => {
 
 router.put('/settings', async (req, res) => {
   const server = settingsStore.getServer();
-  const changes = req.body || {};
+  const changes = { ...(req.body || {}) };
   const status = processManager.isRunning();
   const rconReady = status.running && rcon.isConfigured();
 
@@ -42,6 +42,14 @@ router.put('/settings', async (req, res) => {
   const pendingRestart = [];
   const warnings = [];
   let houseRuleChanged = false;
+
+  // Não é um convar (não existe no registry, não se escreve em nenhum
+  // .cfg) - é só uma preferência do próprio painel, por isso aplica-se
+  // sempre de imediato, sem RCON e sem aviso de "só no próximo arranque".
+  if (Object.prototype.hasOwnProperty.call(changes, 'autoClearRoundHistory')) {
+    server.autoClearRoundHistory = Boolean(changes.autoClearRoundHistory);
+    delete changes.autoClearRoundHistory;
+  }
 
   for (const [key, value] of Object.entries(changes)) {
     if ((key === 'sv_password' || key === 'rcon_password') && value === '••••••••') {

@@ -6,6 +6,7 @@ const registry = require('./convarRegistry');
 const firewall = require('./firewall');
 const rcon = require('./rcon');
 const { getLanIp } = require('./network');
+const roundBackups = require('./roundBackups');
 
 function readRuntime() {
   return settingsStore.readJson(paths.RUNTIME_JSON, null);
@@ -134,6 +135,7 @@ async function stop({ timeoutMs = 8000 } = {}) {
       await rcon.quit();
       await waitUntilStopped(timeoutMs);
       clearRuntime();
+      roundBackups.clearAll(); // servidor desligado: nada a preservar, ver nota em roundBackups.clearAll
       return { stopped: true, method: 'rcon' };
     } catch (_) {
       // cai para taskkill abaixo
@@ -151,6 +153,7 @@ async function stop({ timeoutMs = 8000 } = {}) {
     await waitUntilStopped(3000);
   }
   clearRuntime();
+  roundBackups.clearAll();
   return { stopped: true, method: 'taskkill' };
 }
 

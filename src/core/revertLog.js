@@ -25,4 +25,8 @@ function addEntry({ revertedRounds, toRound, toRoundFile }) {
   return entry;
 }
 
-module.exports = { getLog, addEntry };
+function clear() {
+  settingsStore.atomicWriteJson(paths.ROUND_REVERTS_JSON, []);
+}
+
+module.exports = { getLog, addEntry, clear };
