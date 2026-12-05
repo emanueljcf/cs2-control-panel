@@ -94,9 +94,9 @@ router.get('/round-archives/:id/demo', (req, res) => {
 // desaparecer de vez; tudo o resto arquiva, nunca apaga sozinho.
 router.delete('/round-archives/:id', (req, res) => {
   try {
-    const deleted = roundBackupArchive.deleteArchive(req.params.id);
-    if (!deleted) return res.status(404).json({ error: 'Partida arquivada não encontrada.' });
-    res.json({ deleted: true });
+    const result = roundBackupArchive.deleteArchive(req.params.id, { keepDemo: Boolean(req.body?.keepDemo) });
+    if (!result) return res.status(404).json({ error: 'Partida arquivada não encontrada.' });
+    res.json(result);
   } catch (err) {
     res.status(400).json({ error: err.message });
   }

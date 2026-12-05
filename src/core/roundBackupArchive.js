@@ -185,12 +185,27 @@ function getArchive(id) {
 }
 
 // Só o utilizador chama isto (botão "Apagar" na UI) - nunca automático.
-function deleteArchive(id) {
+// options.keepDemo: apaga só os backups de ronda e deixa a demo (e a pasta)
+// para trás - a partida deixa de aparecer em "Partidas anteriores" (precisa
+// de ficheiros de ronda para scanArchiveDir a reconhecer), mas a demo não se
+// perde, fica lá para quem for buscá-la à pasta diretamente.
+function deleteArchive(id, options = {}) {
   if (!ID_PATTERN.test(id)) throw new Error('id de arquivo inválido');
   const dir = path.join(paths.ROUND_HISTORY_ARCHIVE_DIR, id);
-  if (!fs.existsSync(dir)) return false;
+  if (!fs.existsSync(dir)) return null;
+
+  if (options.keepDemo && findArchivedDemo(dir)) {
+    let names;
+    try { names = fs.readdirSync(dir); } catch (_) { names = []; }
+    for (const name of names) {
+      if (DEMO_PATTERN.test(name)) continue;
+      try { fs.unlinkSync(path.join(dir, name)); } catch (_) { /* ignora */ }
+    }
+    return { deleted: true, demoKept: true };
+  }
+
   fs.rmSync(dir, { recursive: true, force: true });
-  return true;
+  return { deleted: true, demoKept: false };
 }
 
 // Copia (nunca move - a pasta de arquivo fica sempre intacta) um backup de

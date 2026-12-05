@@ -106,7 +106,13 @@ async function initDashboard() {
     const deleteBtn = e.target.closest('button[data-delete-archive]');
     if (deleteBtn) {
       if (!confirm('Apaga esta partida arquivada de vez (não dá para desfazer). Continuar?')) return;
-      await api.deleteRoundArchive(deleteBtn.dataset.deleteArchive);
+      let keepDemo = false;
+      if (deleteBtn.dataset.hasDemo) {
+        keepDemo = !confirm('Esta partida tem uma demo gravada. Apagar a demo também?\n\nOK = apagar tudo. Cancelar = apagar a partida mas guardar a demo.');
+      }
+      const id = deleteBtn.dataset.deleteArchive;
+      const result = await api.deleteRoundArchive(id, keepDemo);
+      if (result.demoKept) alert(`Partida apagada, demo guardada em backups/round-history-archive/.../${id}/`);
       refreshRoundArchives();
       return;
     }
@@ -783,7 +789,7 @@ function renderRoundArchivesList(archives) {
         <span class="round-backup-label">${escapeHtml(a.map || 'mapa desconhecido')} — ${when} — ${a.rounds} ronda(s)${score ? ' — ' + score : ''}</span>
         <button type="button" class="secondary" data-expand-archive="${a.id}">Ver rondas</button>
         ${demoLink}
-        <button type="button" class="danger" data-delete-archive="${a.id}">Apagar</button>
+        <button type="button" class="danger" data-delete-archive="${a.id}" data-has-demo="${a.hasDemo ? '1' : ''}">Apagar</button>
       </div>
       <div id="archive-detail-${cssEscapeId(a.id)}" class="archive-detail hidden"></div>
     </div>`;
