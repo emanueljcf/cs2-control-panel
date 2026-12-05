@@ -68,7 +68,15 @@ function generateMode(mode) {
   // Nunca le modeData.overrides diretamente: Competitivo/Casual/Deathmatch/
   // Custom mantem-se sempre puros. A unica fonte de personalizacao e um
   // preset guardado com nome, ativo para este modo (ver getEffectiveOverrides).
-  const { overrides, rawOverrides } = settingsStore.getEffectiveOverrides(mode);
+  let { overrides, rawOverrides } = settingsStore.getEffectiveOverrides(mode);
+  // Deathmatch não tem rondas no sentido de "equipa ganha/perde" - os
+  // backups de ronda do motor (ver roundBackups.js) saíam com placar sem
+  // sentido (0-0, nomes de jogadores sem equipa real). Força-se vazio aqui
+  // (por cima da houseRule, que é só uma string) em vez de mexer na
+  // houseRule em si, que continua a valer para Competitivo/Casual/Custom.
+  if (mode === 'deathmatch') {
+    overrides = { ...overrides, mp_backup_round_file: '' };
+  }
 
   const templateText = fs.readFileSync(templatePath, 'utf8');
   const body = applyOverridesToTemplate(templateText, overrides, rawOverrides);
