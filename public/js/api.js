@@ -46,6 +46,7 @@ const api = {
   changeMode: (mode) => apiFetch('/api/mode/change', { method: 'POST', body: JSON.stringify({ mode }) }),
 
   restartMatch: () => apiFetch('/api/match/restart', { method: 'POST' }),
+  startKnifeRound: () => apiFetch('/api/match/knife-round', { method: 'POST' }),
   restartRound: () => apiFetch('/api/match/restart-round', { method: 'POST' }),
   getRoundBackups: () => apiFetch('/api/match/round-backups'),
   revertRounds: (rounds) => apiFetch('/api/match/revert-rounds', { method: 'POST', body: JSON.stringify({ rounds }) }),

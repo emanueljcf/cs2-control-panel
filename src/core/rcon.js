@@ -52,6 +52,25 @@ async function restartRound(delaySeconds = 3) {
   return command(`mp_restartround ${delaySeconds}`);
 }
 
+// Ao vivo: mensagem no chat do jogo, visível a todos os jogadores.
+async function say(message) {
+  return command(`say "${message}"`);
+}
+
+// Ao vivo: prepara a ronda de faca "à moda de torneio" - zera o placar e
+// arranca logo a jogar (reaproveita restartMatch), avisando no chat o que
+// falta fazer à mão. O motor NÃO tem comando nenhum para obrigar compra só
+// de facas nem para trocar um jogador humano de equipa (confirmado ao testar
+// nesta sessão - só a própria pessoa o pode fazer, no menu do jogo) - por
+// isso isto é so-honra: conta-se com os jogadores não comprarem armas, e a
+// equipa vencedora troca de lado sozinha antes do admin clicar "Reiniciar
+// partida/zerar placar" para começar a valer a sério.
+async function startKnifeRound(delaySeconds = 3) {
+  await say('RONDA DE FACA - nao comprem armas! Quem ganhar escolhe o lado (troca de equipa no menu do jogo).');
+  await say('Depois de escolherem o lado, o admin reinicia o placar e comeca a partida a serio.');
+  return restartMatch(delaySeconds);
+}
+
 // Ao vivo: restaura o backup nativo de uma ronda anterior (ver
 // convarRegistry mp_backup_round_file + src/core/roundBackups.js) - repõe
 // placar/dinheiro/equipamento tal como estavam logo depois dessa ronda ter
@@ -181,6 +200,8 @@ module.exports = {
   changeMap,
   restartMatch,
   restartRound,
+  say,
+  startKnifeRound,
   restoreRoundBackup,
   resetToWarmup,
   changeMode,

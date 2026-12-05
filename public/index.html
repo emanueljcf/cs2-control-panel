@@ -73,6 +73,10 @@
         </div>
         <p class="hint">"Reiniciar partida / zerar placar" zera o placar e passa por um breve aquecimento antes de retomar o jogo. "Reiniciar do zero" zera o placar e volta ao <strong>início</strong> de um aquecimento completo, tal como um mapa recém-carregado — com a regra de servidor ativa, só volta a arrancar a sério quando esse nº de jogadores estiver ligado outra vez.</p>
         <div class="live-row">
+          <button id="btn-knife-round" class="live">Começar ronda de faca</button>
+        </div>
+        <p class="hint">Zera o placar e avisa no chat que é a ronda de faca. A compra de armas e a troca de lado da equipa vencedora continuam manuais/à honra — o motor do CS2 não tem comando para forçar nenhuma das duas a um jogador humano ligado. Depois de trocarem de lado, usa "Reiniciar partida / zerar placar" para começar a valer a sério.</p>
+        <div class="live-row">
           <label>Reverter</label>
           <input type="number" id="revert-rounds-input" min="1" step="1" value="1" style="width:70px" />
           <span class="hint">ronda(s)</span>
