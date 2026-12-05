@@ -30,6 +30,15 @@ router.post('/restart', liveOnly(async (req, res) => {
   res.json({ applied: true, live: true });
 }));
 
+// Ao vivo: zera o placar, avisa no chat e arranca a ronda de faca - ver
+// rcon.startKnifeRound para os limites (compra de armas e troca de lado
+// continuam a ser à honra/manuais, o motor não dá para automatizar isso).
+router.post('/knife-round', liveOnly(async (req, res) => {
+  const delay = Number(req.body?.delaySeconds ?? 3);
+  await rcon.startKnifeRound(delay);
+  res.json({ applied: true, live: true });
+}));
+
 // Ao vivo: reinicia só a ronda atual.
 router.post('/restart-round', liveOnly(async (req, res) => {
   const delay = Number(req.body?.delaySeconds ?? 3);

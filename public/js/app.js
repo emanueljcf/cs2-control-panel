@@ -56,6 +56,11 @@ async function initDashboard() {
     const result = await api.restartMatch();
     showLiveFeedback(result);
   });
+  document.getElementById('btn-knife-round').addEventListener('click', async () => {
+    if (!confirm('Zera o placar já e avisa no chat que é a ronda de faca. Continuar?')) return;
+    const result = await api.startKnifeRound();
+    showLiveFeedback(result);
+  });
   document.getElementById('btn-restart-round').addEventListener('click', async () => {
     const result = await api.restartRound();
     showLiveFeedback(result);
