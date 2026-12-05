@@ -41,10 +41,23 @@ module.exports = {
   CS2_CFG_DIR: path.join(CS2_ROOT, 'game', 'csgo', 'cfg'),
   CS2_MAPCYCLE_FILE: path.join(CS2_ROOT, 'game', 'csgo', 'mapcycle.txt'),
   CS2_CSGO_DIR: path.join(CS2_ROOT, 'game', 'csgo'),
+  CS2_ADDONS_DIR: path.join(CS2_ROOT, 'game', 'csgo', 'addons'),
+  CS2_GAMEINFO_GI: path.join(CS2_ROOT, 'game', 'csgo', 'gameinfo.gi'),
+  // Cópia local (fora do git, ver .gitignore) do MetaMod/CounterStrikeSharp/
+  // MatchZy já validados nesta sessão (arrancam sem crash em cs2server-test)
+  // - fonte usada por src/core/mods.js para instalar/reinstalar sem depender
+  // de internet nem do GitHub CLI em cada vez.
+  MODS_CACHE_DIR: path.join(PROJECT_ROOT, 'mods-cache'),
   CS2_BANNED_USER_CFG: path.join(CS2_ROOT, 'game', 'csgo', 'banned_user.cfg'),
   CS2_BANNED_IP_CFG: path.join(CS2_ROOT, 'game', 'csgo', 'banned_ip.cfg'),
   BANS_LOG_JSON: path.join(PROJECT_ROOT, 'state', `bans.${currentEnv()}.json`),
   ROUND_REVERTS_JSON: path.join(PROJECT_ROOT, 'state', `round-reverts.${currentEnv()}.json`),
+  MATCHZY_SETTINGS_JSON: path.join(PROJECT_ROOT, 'state', `matchzy-settings.${currentEnv()}.json`),
+  // MatchZy exec a config.cfg (sobrescrita a cada atualização do plugin) e
+  // DEPOIS o config_override.cfg (nunca tocado por updates) - é aqui que o
+  // painel escreve, para as escolhas do admin sobreviverem a um "Atualizar
+  // mods" e a um restart (ver src/core/matchzySettings.js).
+  CS2_MATCHZY_CFG_OVERRIDE: path.join(CS2_ROOT, 'game', 'csgo', 'cfg', 'MatchZy', 'config_override.cfg'),
   TEMPLATES_DIR: path.join(PROJECT_ROOT, 'config', 'templates'),
   GAMEMODES_DIR: path.join(PROJECT_ROOT, 'config', 'gamemodes'),
   PRESETS_JSON: path.join(PROJECT_ROOT, 'config', 'presets.json'),
@@ -62,4 +75,10 @@ module.exports = {
   ROUND_HISTORY_ARCHIVE_DIR: path.join(PROJECT_ROOT, 'backups', 'round-history-archive', currentEnv()),
   STEAMCMD_EXE: resolveSteamCmdPath(),
   APPMANIFEST_730: path.join(CS2_ROOT, 'steamapps', 'appmanifest_730.acf'),
+  // App Android (TWA/Bubblewrap) que embrulha este painel - ver
+  // src/routes/mobileApp.js. O .apk em si não vai para o git (é um binário
+  // gerado), só o ficheiro de versão fica versionado.
+  MOBILE_APP_DIR: path.join(PROJECT_ROOT, 'mobile-app'),
+  MOBILE_APK_FILE: path.join(PROJECT_ROOT, 'mobile-app', 'dist', 'cs2-panel.apk'),
+  MOBILE_APP_VERSION_JSON: path.join(PROJECT_ROOT, 'mobile-app', 'shell-version.json'),
 };

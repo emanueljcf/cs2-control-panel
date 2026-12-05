@@ -9,4 +9,13 @@ config/server.*.json
 *.log
 dist/
 mods-cache/
+mobile-app/build/
+mobile-app/app/build/
+mobile-app/local.properties
+mobile-app/.gradle/
+mobile-app/*.keystore
+mobile-app/keystore-credentials.json
+mobile-app/.bubblewrap/
+mobile-app/*.apk
+mobile-app/*.apk.idsig
 
