@@ -59,6 +59,7 @@ mp_maxrounds										24
 mp_overtime_enable									1
 mp_overtime_maxrounds								6			// tem de ser par - 6 = 3 rondas por lado
 mp_overtime_startmoney								10000
+mp_overtime_limit									0			// 0 = sem limite - joga mais prolongamentos até haver vencedor
 mp_backup_round_file								backup_round
 //mp_molotovusedelay									0
 mp_playercashawards									1
