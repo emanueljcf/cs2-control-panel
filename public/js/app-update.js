@@ -11,21 +11,30 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-// Fora da app (a abrir o painel num browser normal), oferece o instalador -
-// é como quem usa pelo telemóvel a encontra sem precisar de lhe mandarem o
-// link à parte.
+// Fora da app (a abrir o painel num browser normal, antes ou depois do
+// login), oferece o instalador - é como quem usa pelo telemóvel a encontra
+// sem precisar de lhe mandarem o link à parte. O link no cabeçalho (já
+// autenticado) fica sempre visível enquanto a sessão durar, para quem quiser
+// instalar a app mais tarde sem ter de sair e voltar ao ecrã de login.
 (function offerApkDownload() {
   const isInsideTwa = document.referrer.startsWith('android-app://');
   if (isInsideTwa) return;
-  const link = document.getElementById('login-apk-link');
-  if (!link) return;
+  const loginLink = document.getElementById('login-apk-link');
+  const headerLink = document.getElementById('header-apk-link');
+  if (!loginLink && !headerLink) return;
 
   fetch('/api/app/version')
     .then((r) => (r.ok ? r.json() : null))
     .then((info) => {
       if (!info || !info.apkAvailable) return;
-      link.innerHTML = `<a href="${info.apkUrl}">Descarregar a app Android do painel</a>`;
-      link.classList.remove('hidden');
+      if (loginLink) {
+        loginLink.innerHTML = `<a href="${info.apkUrl}">Descarregar a app Android do painel</a>`;
+        loginLink.classList.remove('hidden');
+      }
+      if (headerLink) {
+        headerLink.href = info.apkUrl;
+        headerLink.classList.remove('hidden');
+      }
     })
     .catch(() => {});
 })();

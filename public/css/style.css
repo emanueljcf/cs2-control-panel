@@ -33,6 +33,23 @@ body {
 
 .hidden { display: none !important; }
 
+#app-update-banner {
+  background: var(--accent);
+  color: #06111f;
+  padding: 10px 16px;
+  padding-top: calc(10px + env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+#app-update-banner button { padding: 5px 12px; font-size: 12.5px; }
+#app-update-banner button.primary { background: #06111f; color: var(--accent); }
+#app-update-banner button.secondary { background: rgba(6, 17, 31, 0.15); color: #06111f; border: none; }
+
 .page { max-width: 1120px; margin: 0 auto; }
 
 header.page {
@@ -180,6 +197,24 @@ button.live:hover { background: var(--live); color: #06160a; }
 button.caution { background: var(--warning-soft); color: var(--warning); border: 1px solid rgba(210, 153, 34, 0.3); }
 button.caution:hover { background: var(--warning); color: #241a02; }
 
+/* Link estilizado para parecer um botão (ex. "Descarregar demo") - mesma
+   pele que button.secondary, mas em <a>, para navegação/download direto. */
+a.button-like {
+  cursor: pointer;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-block;
+  transition: filter 0.15s ease, transform 0.05s ease;
+  background: var(--bg-elevated);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 9px 12px;
+  font-size: 14px;
+}
+a.button-like:hover { filter: brightness(1.1); }
+a.button-like:active { transform: scale(0.98); }
+
 .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 .live-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
 .live-row label { font-size: 13px; color: var(--muted); min-width: fit-content; }
@@ -193,7 +228,7 @@ button.caution:hover { background: var(--warning); color: #241a02; }
 .round-backup-row.is-current { color: var(--muted); }
 .round-backup-row-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .round-backup-row .round-backup-label strong { color: var(--text); }
-.round-backup-row button { padding: 4px 10px; font-size: 12.5px; flex-shrink: 0; }
+.round-backup-row button, .round-backup-row a.button-like { padding: 4px 10px; font-size: 12.5px; flex-shrink: 0; }
 .round-backup-detail { color: var(--muted); font-size: 12px; margin-top: 3px; }
 .round-backup-note { font-size: 11.5px; margin-top: 4px; padding: 3px 7px; border-radius: 5px; display: inline-block; }
 .round-backup-note.revert-point { color: var(--warning); background: var(--warning-soft); }
@@ -284,4 +319,43 @@ button.caution:hover { background: var(--warning); color: #241a02; }
   border-radius: 8px;
   padding: 10px 12px;
   margin-bottom: 8px;
+}
+
+/* ---------- Mobile (telemóvel / app Android) ---------- */
+@media (max-width: 600px) {
+  body {
+    padding: 0 12px calc(32px + env(safe-area-inset-bottom));
+  }
+  header.page {
+    padding: calc(16px + env(safe-area-inset-top)) 0 14px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  h1 { font-size: 17px; }
+
+  /* Tabs de scroll horizontal em vez de empilhar/apertar - evita que fiquem
+     ilegíveis com muitos separadores (Painel, Mapas, Mods, etc.) */
+  .tabs, .subtabs {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar, .subtabs::-webkit-scrollbar { display: none; }
+  .tab-btn, .subtab-btn { flex-shrink: 0; }
+  .tab-btn { padding: 10px 14px; font-size: 13.5px; }
+
+  .card { padding: 16px; overflow-x: auto; }
+
+  .settings-grid { grid-template-columns: 1fr; }
+  .stat-grid { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+
+  /* Botões com alvo de toque confortável e a ocupar a largura toda, para não
+     ficarem demasiado pequenos para o dedo num ecrã pequeno. */
+  .actions { flex-direction: column; }
+  .actions button { width: 100%; padding: 11px 14px; }
+  .live-row { flex-direction: column; align-items: stretch; }
+  .live-row button { width: 100%; }
+
+  .login-box { margin: 10vh auto; max-width: 92vw; }
 }
