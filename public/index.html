@@ -84,8 +84,18 @@
           <button id="btn-revert-rounds" class="danger">Reverter rondas</button>
         </div>
         <p id="revert-rounds-status" class="hint"></p>
-        <div id="round-backups-list" class="round-backups-list"></div>
-        <p class="hint">Repõe o placar, dinheiro e equipamento tal como estavam no fim da ronda escolhida, e o jogo continua a partir daí — como se as últimas N rondas nunca tivessem acontecido. Usa os backups automáticos de ronda do próprio motor (um por ronda terminada), contados sempre a partir do backup mais recente — por isso clicar duas vezes seguidas sem nenhuma ronda nova pelo meio repõe o mesmo ponto, não avança mais.</p>
+        <div class="subtabs">
+          <button type="button" class="subtab-btn active" data-subtab="partida-atual">Partida atual</button>
+          <button type="button" class="subtab-btn" data-subtab="partidas-anteriores">Partidas anteriores</button>
+        </div>
+        <div id="subtab-partida-atual" class="subtab-content">
+          <div id="round-backups-list" class="round-backups-list"></div>
+          <p class="hint">Repõe o placar, dinheiro e equipamento tal como estavam no fim da ronda escolhida, e o jogo continua a partir daí — como se as últimas N rondas nunca tivessem acontecido. Usa os backups automáticos de ronda do próprio motor (um por ronda terminada), contados sempre a partir do backup mais recente — por isso clicar duas vezes seguidas sem nenhuma ronda nova pelo meio repõe o mesmo ponto, não avança mais.</p>
+        </div>
+        <div id="subtab-partidas-anteriores" class="subtab-content hidden">
+          <p class="hint">Partidas já terminadas (fim do servidor ou início de uma partida nova) ficam aqui só para consulta — não dá para reverter para uma partida que já não está em curso. Ficam guardadas até as apagares; não é automático.</p>
+          <div id="round-archives-list" class="round-backups-list"></div>
+        </div>
         <div class="live-row">
           <label>Modo</label>
           <select id="mode-select"></select>
@@ -124,11 +134,11 @@
           <h3 class="settings-category-title">Histórico de rondas</h3>
           <div class="settings-grid">
             <div class="field">
-              <label>Limpar histórico de rondas automaticamente <span class="live-tag">● aplica-se já</span></label>
+              <label>Arquivar histórico de rondas automaticamente <span class="live-tag">● aplica-se já</span></label>
               <select id="auto-clear-round-history"><option value="true">Sim</option><option value="false">Não</option></select>
             </div>
           </div>
-          <p class="hint">Apaga os backups de ronda (usados em "Reverter rondas") da partida anterior assim que começa uma partida nova, e todos quando o servidor é desligado por este painel. Desliga só se quiseres mesmo preservar esse histórico entre partidas.</p>
+          <p class="hint">Move os backups de ronda (usados em "Reverter rondas") da partida anterior para "Partidas anteriores" assim que começa uma partida nova, e também quando o servidor é desligado por este painel — nunca apaga, só arquiva. Desliga só se quiseres mesmo deixar tudo na pasta do jogo.</p>
         </div>
         <button id="btn-save-server-settings" class="primary">Guardar (fica para sempre)</button>
         <p id="server-settings-feedback" class="hint"></p>

@@ -2,6 +2,7 @@ const express = require('express');
 const rcon = require('../core/rcon');
 const processManager = require('../core/processManager');
 const roundBackups = require('../core/roundBackups');
+const roundBackupArchive = require('../core/roundBackupArchive');
 const revertLog = require('../core/revertLog');
 
 const router = express.Router();
@@ -61,6 +62,34 @@ router.get('/round-backups', (req, res) => {
     earliestRound: backups.length ? backups[backups.length - 1].round : null,
     maxRevertRounds: Math.max(0, backups.length - 1),
   });
+});
+
+// Partidas anteriores: cada uma que terminou (fim do servidor ou início de
+// uma partida nova) fica arquivada aqui em vez de apagada - ver
+// roundBackupArchive.js. Não exige o servidor a correr.
+router.get('/round-archives', (req, res) => {
+  res.json({ archives: roundBackupArchive.listArchives() });
+});
+
+// Detalhe ronda a ronda de uma partida arquivada (só para ver - não há
+// "reverter" para uma partida que já não está a correr).
+router.get('/round-archives/:id', (req, res) => {
+  const backups = roundBackupArchive.getArchive(req.params.id);
+  if (!backups) return res.status(404).json({ error: 'Partida arquivada não encontrada.' });
+  res.json({ backups });
+});
+
+// [destrutivo, só por pedido explícito do utilizador] apaga uma partida
+// arquivada - esta é a única forma de qualquer histórico de rondas
+// desaparecer de vez; tudo o resto arquiva, nunca apaga sozinho.
+router.delete('/round-archives/:id', (req, res) => {
+  try {
+    const deleted = roundBackupArchive.deleteArchive(req.params.id);
+    if (!deleted) return res.status(404).json({ error: 'Partida arquivada não encontrada.' });
+    res.json({ deleted: true });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
 });
 
 // Ao vivo: reverte N rondas - repõe o estado logo depois da N-ésima ronda
