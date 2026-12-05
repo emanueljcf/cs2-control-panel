@@ -87,7 +87,7 @@ const CONVARS = [
       { value: 'T', label: 'Só Terrorista' },
       { value: 'CT', label: 'Só Contra-Terrorista' },
     ], default: 'any', modes: MODES, liveApplicable: true },
-  { key: 'mp_autokick', label: 'Kick automático por idle/team-damage', category: 'Jogadores', type: 'bool', default: false, modes: MODES, liveApplicable: true },
+  { key: 'mp_autokick', label: 'Kick automático por idle/team-damage', category: 'Jogadores', type: 'bool', default: false, modes: MODES, liveApplicable: true, houseRule: true },
   { key: 'mp_forcecamera', label: 'Câmara de morte restrita à própria equipa', category: 'Jogadores', type: 'enum',
     enumValues: [
       { value: 0, label: 'Ver qualquer jogador' },
