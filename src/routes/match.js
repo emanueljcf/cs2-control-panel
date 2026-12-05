@@ -4,6 +4,7 @@ const processManager = require('../core/processManager');
 const roundBackups = require('../core/roundBackups');
 const roundBackupArchive = require('../core/roundBackupArchive');
 const revertLog = require('../core/revertLog');
+const settingsStore = require('../core/settingsStore');
 
 const router = express.Router();
 
@@ -79,6 +80,15 @@ router.get('/round-archives/:id', (req, res) => {
   res.json({ backups });
 });
 
+// Demo GOTV desta partida arquivada (se tiver sido gravada - ver tv_autorecord
+// em Definições > GOTV/Demos). Correspondida por hora de arquivo em
+// roundBackupArchive.archiveMatch(), não há garantia de existir.
+router.get('/round-archives/:id/demo', (req, res) => {
+  const demoPath = roundBackupArchive.getArchiveDemoPath(req.params.id);
+  if (!demoPath) return res.status(404).json({ error: 'Não há demo gravada para esta partida.' });
+  res.download(demoPath);
+});
+
 // [destrutivo, só por pedido explícito do utilizador] apaga uma partida
 // arquivada - esta é a única forma de qualquer histórico de rondas
 // desaparecer de vez; tudo o resto arquiva, nunca apaga sozinho.
@@ -91,6 +101,41 @@ router.delete('/round-archives/:id', (req, res) => {
     res.status(400).json({ error: err.message });
   }
 });
+
+// Ao vivo: recupera uma ronda específica de uma partida já arquivada e
+// continua o jogo a partir daí (placar, dinheiro, equipamento), tal como
+// "reverter rondas" faz para a partida atual - a única diferença é que o
+// alvo vem de uma partida que já tinha terminado. Exige estar no MESMO mapa
+// dessa ronda arquivada (as posições/equipamento gravados só fazem sentido
+// nesse mapa) - se o servidor estiver noutro mapa, é preciso mudar de mapa
+// primeiro (aba Mapas) e só depois tentar isto.
+router.post('/round-archives/:id/restore', liveOnly(async (req, res) => {
+  const { id } = req.params;
+  const { file } = req.body || {};
+  if (!file) {
+    return res.status(400).json({ applied: false, error: 'Falta indicar qual ronda recuperar.' });
+  }
+
+  const archived = roundBackupArchive.getArchive(id);
+  if (!archived) return res.status(404).json({ applied: false, error: 'Partida arquivada não encontrada.' });
+  const target = archived.find((b) => b.file === file);
+  if (!target) return res.status(404).json({ applied: false, error: 'Essa ronda não existe nessa partida arquivada.' });
+
+  const server = settingsStore.getServer();
+  if (target.info?.map && server.activeMap && target.info.map !== server.activeMap) {
+    return res.status(409).json({
+      applied: false,
+      error: `Esta ronda é do mapa "${target.info.map}", mas o servidor está agora no mapa "${server.activeMap}". Muda para "${target.info.map}" primeiro (aba Mapas) e tenta de novo.`,
+    });
+  }
+
+  const restored = roundBackupArchive.restoreRoundToLive(id, file);
+  if (!restored) return res.status(404).json({ applied: false, error: 'Ficheiro dessa ronda já não existe no arquivo.' });
+
+  await rcon.restoreRoundBackup(restored.file);
+  revertLog.addEntry({ revertedRounds: null, toRound: target.round, toRoundFile: restored.file });
+  res.json({ applied: true, live: true, restoredToRound: target.round, map: target.info?.map || null });
+}));
 
 // Ao vivo: reverte N rondas - repõe o estado logo depois da N-ésima ronda
 // mais recente ter terminado (placar, dinheiro, equipamento) e o jogo
