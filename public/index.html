@@ -2,11 +2,21 @@
 <html lang="pt">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0d1117" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="CS2 Panel" />
 <title>CS2 Control Panel</title>
+<link rel="manifest" href="/manifest.json" />
+<link rel="icon" href="/icons/favicon-32.png" sizes="32x32" />
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
 <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
+
+<div id="app-update-banner" class="hidden"></div>
 
 <div id="login-view" class="view">
   <form id="login-form" class="login-box">
@@ -16,17 +26,22 @@
     <button type="submit" class="primary">Entrar</button>
     <p id="login-error" class="error"></p>
   </form>
+  <p id="login-apk-link" class="hint hidden" style="text-align:center;"></p>
 </div>
 
 <div id="dashboard-view" class="view hidden">
   <header class="page">
     <h1>CS2 Control Panel</h1>
-    <button id="logout-btn" class="secondary">Sair</button>
+    <div class="actions" style="margin-top: 0;">
+      <a id="header-apk-link" class="button-like secondary hidden" href="#">App Android</a>
+      <button id="logout-btn" class="secondary">Sair</button>
+    </div>
   </header>
 
   <nav class="tabs">
     <button type="button" class="tab-btn active" data-tab="painel">Painel</button>
     <button type="button" class="tab-btn" data-tab="jogadores">Jogadores</button>
+    <button type="button" class="tab-btn" data-tab="mods">Mods</button>
   </nav>
 
   <div class="page-grid">
@@ -206,7 +221,7 @@
           <tbody id="players-tbody"></tbody>
         </table>
         <p class="hint">Atualiza automaticamente a cada 5 segundos. Banir usa a identidade local da sessão (limitação do modo LAN sem Steam real) — persiste em disco, mas se a mesma pessoa reconectar com um id diferente, pode não ser reconhecida.</p>
-        <p class="hint">Bots: "Mover p/ T"/"Mover p/ CT" expulsa o bot atual e pede um novo nessa equipa (fica com nome diferente — o motor não deixa mudar um bot existente de equipa mantendo a identidade). <strong>Jogadores humanos não podem ser movidos de equipa a partir daqui</strong>: o CS2 não tem nenhum comando de servidor para forçar a equipa de um jogador ligado (só a própria pessoa pode escolher, no menu do jogo) — isso precisaria de um plugin de administração, que nesta instalação está incompatível com o motor atual. O mais próximo disponível é desligar "Equilibrar equipas automaticamente" em Definições do servidor, para o motor parar de trocar as pessoas sozinho.</p>
+        <p class="hint">Bots: "Mover p/ T"/"Mover p/ CT" expulsa o bot atual e pede um novo nessa equipa (fica com nome diferente — o motor não deixa mudar um bot existente de equipa mantendo a identidade). <strong>Jogadores humanos não podem ser movidos de equipa a partir daqui</strong>: o CS2 não tem nenhum comando de servidor para forçar a equipa de um jogador ligado (só a própria pessoa pode escolher, no menu do jogo) — isso precisaria de um plugin de administração (MatchZy, ver aba Mods). O mais próximo disponível sem isso é desligar "Equilibrar equipas automaticamente" em Definições do servidor, para o motor parar de trocar as pessoas sozinho.</p>
       </section>
     </div>
 
@@ -225,11 +240,66 @@
       </section>
     </div>
   </div>
+
+  <div id="tab-mods" class="tab-content hidden">
+    <div class="row">
+      <section class="card">
+        <h2>MetaMod / CounterStrikeSharp / MatchZy</h2>
+        <p class="hint">Plugin de administração (MatchZy) que corre por cima do MetaMod:Source + CounterStrikeSharp. Dois estados diferentes: "instalado" são só ficheiros em disco (seguro a qualquer hora, mesmo com jogadores ligados); "ativo nesta sessão" é se o servidor já arrancou depois de instalado — o motor só lê isto no arranque.</p>
+        <div class="stat-grid">
+          <div class="stat-tile">
+            <div class="stat-label">Ficheiros instalados</div>
+            <div class="stat-value" id="mods-stat-files">—</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label">Ativo nesta sessão</div>
+            <div class="stat-value" id="mods-stat-active">—</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label">MatchZy ligado</div>
+            <div class="stat-value" id="mods-stat-matchzy">—</div>
+          </div>
+        </div>
+        <p id="mods-restart-warning" class="warning hidden">Ficheiros instalados mas ainda não ativos nesta sessão — é preciso reiniciar o servidor uma vez para o MetaMod carregar (o motor só lê o gameinfo.gi no arranque). Só faz isto quando o servidor estiver vazio.</p>
+        <div class="actions">
+          <button id="btn-mods-install" class="secondary">(Re)instalar ficheiros</button>
+          <button id="btn-mods-enable" class="live">Ligar MatchZy</button>
+          <button id="btn-mods-disable" class="caution">Desligar MatchZy</button>
+          <button id="btn-mods-restart" class="danger">Reiniciar servidor para ativar</button>
+        </div>
+        <p class="hint">"Ligar"/"Desligar" são ao vivo, sem reiniciar nada — se algo correr mal, desliga e o servidor continua a correr exatamente como antes de instalar isto. "Reiniciar servidor para ativar" só é preciso UMA VEZ nesta instalação (ou depois de uma atualização do MetaMod em si) — <strong>desconecta quem estiver a jogar</strong>, avisa com um popup antes de agir.</p>
+        <p id="mods-feedback" class="hint"></p>
+
+        <hr class="divider" />
+        <h2>Atualização dos mods</h2>
+        <p class="hint">MetaMod/CounterStrikeSharp/MatchZy não se atualizam sozinhos. Isto só troca ficheiros em disco (como "(Re)instalar" acima) — nunca reinicia o cs2.exe; se algum ficheiro estiver em uso pela sessão atual, fica pendente para o próximo "Reiniciar servidor para ativar".</p>
+        <div id="mods-update-list" class="hint"></div>
+        <div class="actions">
+          <button id="btn-mods-check-update" class="secondary">Verificar atualizações</button>
+          <button id="btn-mods-run-update" class="danger hidden">Atualizar agora</button>
+        </div>
+        <p id="mods-update-progress" class="hint"></p>
+      </section>
+    </div>
+
+    <div class="row">
+      <section class="card">
+        <h2>Afinações do MatchZy</h2>
+        <p class="hint">Só têm efeito quando o MatchZy estiver ligado (ver acima). "Modo ao carregar o plugin" é a mais importante: enquanto estiver "Adormecido", nada do resto aqui se aplica — o MatchZy não está a gerir partida nenhuma.</p>
+        <div id="matchzy-settings-form"></div>
+        <div class="actions">
+          <button id="btn-save-matchzy-settings" class="primary">Guardar</button>
+        </div>
+        <p id="matchzy-settings-feedback" class="hint"></p>
+      </section>
+    </div>
+  </div>
   </div>
 </div>
 
 <script src="js/api.js"></script>
 <script src="js/login.js"></script>
 <script src="js/app.js"></script>
+<script src="js/app-update.js"></script>
 </body>
 </html>

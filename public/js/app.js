@@ -108,6 +108,20 @@ async function initDashboard() {
       if (!confirm('Apaga esta partida arquivada de vez (não dá para desfazer). Continuar?')) return;
       await api.deleteRoundArchive(deleteBtn.dataset.deleteArchive);
       refreshRoundArchives();
+      return;
+    }
+    const restoreBtn = e.target.closest('button[data-restore-archive-id]');
+    if (restoreBtn) {
+      const { restoreArchiveId: id, restoreArchiveFile: file } = restoreBtn.dataset;
+      if (!confirm('Isto repõe o placar/dinheiro/equipamento desta ronda arquivada e o jogo continua a partir daqui, pondo de lado o que a partida atual tinha progredido. O servidor tem de estar já no mesmo mapa desta ronda. Continuar?')) return;
+      try {
+        const result = await api.restoreArchivedRound(id, file);
+        showLiveFeedback(result);
+      } catch (err) {
+        showLiveFeedback({ applied: false, warning: err.message });
+      } finally {
+        refreshRoundBackupsStatus();
+      }
     }
   });
   document.getElementById('btn-reset-warmup').addEventListener('click', async () => {
@@ -153,6 +167,7 @@ async function initDashboard() {
     if (document.getElementById('tab-jogadores').classList.contains('hidden')) return;
     loadPlayers();
   }, 5000);
+  setupModsTab();
 
   document.getElementById('btn-change-password').addEventListener('click', async () => {
     const current = document.getElementById('change-pw-current').value;
@@ -320,9 +335,186 @@ function switchTab(tab) {
   document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
   document.getElementById('tab-painel').classList.toggle('hidden', tab !== 'painel');
   document.getElementById('tab-jogadores').classList.toggle('hidden', tab !== 'jogadores');
+  document.getElementById('tab-mods').classList.toggle('hidden', tab !== 'mods');
   if (tab === 'jogadores') {
     loadPlayers();
     loadBans();
+  }
+  if (tab === 'mods') {
+    refreshModsStatus();
+    loadMatchzySettings();
+  }
+}
+
+function simNao(value) {
+  return value ? 'Sim' : 'Não';
+}
+
+async function refreshModsStatus() {
+  const feedback = document.getElementById('mods-feedback');
+  try {
+    const status = await api.getModsStatus();
+    document.getElementById('mods-stat-files').textContent = simNao(status.filesInstalled);
+    document.getElementById('mods-stat-active').textContent = simNao(status.metaActive);
+    document.getElementById('mods-stat-matchzy').textContent = simNao(status.matchzyLoaded);
+    document.getElementById('mods-restart-warning').classList.toggle('hidden', !status.needsRestartToActivate);
+    document.getElementById('btn-mods-enable').disabled = !status.metaActive || status.matchzyLoaded;
+    document.getElementById('btn-mods-disable').disabled = !status.metaActive || !status.matchzyLoaded;
+    document.getElementById('btn-mods-restart').disabled = !status.needsRestartToActivate;
+    return status;
+  } catch (err) {
+    feedback.textContent = err.message || 'Não foi possível obter o estado dos mods.';
+    feedback.className = 'warning';
+    return null;
+  }
+}
+
+function modsFeedback(result, fallbackOk) {
+  const feedback = document.getElementById('mods-feedback');
+  if (result.applied) {
+    feedback.textContent = fallbackOk;
+    feedback.className = 'hint';
+  } else {
+    feedback.textContent = result.error || result.warning || 'Não foi possível aplicar.';
+    feedback.className = 'warning';
+  }
+}
+
+function setupModsTab() {
+  document.getElementById('btn-mods-install').addEventListener('click', async () => {
+    try {
+      const result = await api.installMods();
+      modsFeedback({ applied: true }, result.hookPendingRestart
+        ? 'Ficheiros instalados/atualizados. A linha do gameinfo.gi ainda não pôde ser escrita (servidor a correr) — fica garantida no próximo "Reiniciar servidor para ativar".'
+        : 'Ficheiros instalados/atualizados.');
+    } catch (err) {
+      modsFeedback({ applied: false, error: err.message });
+    }
+    refreshModsStatus();
+  });
+
+  document.getElementById('btn-mods-enable').addEventListener('click', async () => {
+    try {
+      const result = await api.enableMatchzy();
+      modsFeedback(result, 'MatchZy ligado.');
+    } catch (err) {
+      modsFeedback({ applied: false, error: err.message });
+    }
+    refreshModsStatus();
+  });
+
+  document.getElementById('btn-mods-disable').addEventListener('click', async () => {
+    if (!confirm('Desliga o MatchZy agora mesmo (sem reiniciar nada) — o servidor continua a correr exatamente como antes de instalar isto. Continuar?')) return;
+    try {
+      const result = await api.disableMatchzy();
+      modsFeedback(result, 'MatchZy desligado.');
+    } catch (err) {
+      modsFeedback({ applied: false, error: err.message });
+    }
+    refreshModsStatus();
+  });
+
+  document.getElementById('btn-mods-restart').addEventListener('click', async () => {
+    if (!confirm('ATENÇÃO: isto reinicia o servidor CS2 agora mesmo - se houver jogadores ligados, todos são desconectados por uns segundos. Continuar?')) return;
+    try {
+      const result = await api.restartToActivateMods();
+      const disconnected = result.disconnectedHumans ? ` (${result.disconnectedHumans} jogador(es) desconectado(s))` : '';
+      modsFeedback(result, `Servidor reiniciado${disconnected} — MetaMod/CounterStrikeSharp/MatchZy já devem estar ativos.`);
+    } catch (err) {
+      modsFeedback({ applied: false, error: err.message });
+    }
+    refreshModsStatus();
+    refreshStatus();
+  });
+
+  document.getElementById('btn-mods-check-update').addEventListener('click', checkModsUpdate);
+  document.getElementById('btn-mods-run-update').addEventListener('click', async () => {
+    if (!confirm('Descarrega e instala a última versão de cada mod (só ficheiros - não reinicia o servidor). Continuar?')) return;
+    try {
+      await api.runModsUpdate();
+      pollModsUpdateProgress();
+    } catch (err) {
+      document.getElementById('mods-update-progress').textContent = err.message;
+      document.getElementById('mods-update-progress').className = 'warning';
+    }
+  });
+  api.getModsUpdateStatus().then((s) => { if (s.running) pollModsUpdateProgress(); });
+
+  document.getElementById('btn-save-matchzy-settings').addEventListener('click', saveMatchzySettings);
+}
+
+const MODS_UPDATE_PHASE_LABEL = {
+  downloading: 'A descarregar as últimas versões do GitHub...',
+  installing: 'A instalar os ficheiros...',
+  done: 'Atualizado.',
+  error: 'Falhou.',
+};
+
+async function checkModsUpdate() {
+  const listEl = document.getElementById('mods-update-list');
+  const runBtn = document.getElementById('btn-mods-run-update');
+  listEl.textContent = 'A verificar...';
+  try {
+    const results = await api.checkModsUpdate();
+    listEl.innerHTML = Object.values(results).map((r) => {
+      if (r.error) return `${r.label}: não foi possível verificar (${r.error})`;
+      return `${r.label}: instalado ${r.installedVersion || '?'} — último ${r.latestVersion} ${r.upToDate ? '(atualizado)' : '(ATUALIZAÇÃO DISPONÍVEL)'}`;
+    }).join('<br>');
+    const anyOutdated = Object.values(results).some((r) => !r.upToDate && !r.error);
+    runBtn.classList.toggle('hidden', !anyOutdated);
+  } catch (err) {
+    listEl.textContent = `Não foi possível verificar: ${err.message}`;
+  }
+}
+
+async function pollModsUpdateProgress() {
+  const progressEl = document.getElementById('mods-update-progress');
+  const poll = async () => {
+    const state = await api.getModsUpdateStatus();
+    progressEl.textContent = MODS_UPDATE_PHASE_LABEL[state.phase] || state.phase || '';
+    progressEl.className = state.phase === 'error' ? 'warning' : 'hint';
+    if (state.running) {
+      setTimeout(poll, 3000);
+      return;
+    }
+    if (state.phase === 'done') {
+      if (state.skippedFiles?.length) {
+        progressEl.textContent += ` Alguns ficheiros estavam em uso e ficaram pendentes para o próximo "Reiniciar servidor para ativar" (${state.skippedFiles.length}).`;
+      }
+      checkModsUpdate();
+      refreshModsStatus();
+    } else if (state.phase === 'error') {
+      progressEl.textContent = `Falhou: ${state.error}`;
+      progressEl.className = 'warning';
+    }
+  };
+  poll();
+}
+
+let matchzyFieldsCache = null;
+
+async function loadMatchzySettings() {
+  const { fields, values } = await api.getMatchzySettings();
+  matchzyFieldsCache = fields;
+  const form = document.getElementById('matchzy-settings-form');
+  form.innerHTML = renderFieldsGrouped(fields, (f) => values[f.key]);
+}
+
+async function saveMatchzySettings() {
+  const form = document.getElementById('matchzy-settings-form');
+  const changes = {};
+  (matchzyFieldsCache || []).forEach((entry) => {
+    const el = form.querySelector(`[data-key="${entry.key}"]`);
+    if (el) changes[entry.key] = readFieldValue(entry, el);
+  });
+  const feedback = document.getElementById('matchzy-settings-feedback');
+  try {
+    const result = await api.saveMatchzySettings(changes);
+    feedback.textContent = result.warnings?.length ? result.warnings.join(' ') : 'Guardado.';
+    feedback.className = result.warnings?.length ? 'warning' : 'hint';
+  } catch (err) {
+    feedback.textContent = err.message;
+    feedback.className = 'warning';
   }
 }
 
@@ -537,10 +729,14 @@ function renderRoundArchivesList(archives) {
   list.innerHTML = archives.map((a) => {
     const when = a.endedAt ? formatClockTime(new Date(a.endedAt.replace(' ', 'T')).getTime()) : '';
     const score = a.finalScore ? `Placar final ${a.finalScore.team1}-${a.finalScore.team2}` : '';
+    const demoLink = a.hasDemo
+      ? `<a class="secondary button-like" href="/api/match/round-archives/${encodeURIComponent(a.id)}/demo">Descarregar demo</a>`
+      : '';
     return `<div class="round-backup-row">
       <div class="round-backup-row-header">
         <span class="round-backup-label">${escapeHtml(a.map || 'mapa desconhecido')} — ${when} — ${a.rounds} ronda(s)${score ? ' — ' + score : ''}</span>
         <button type="button" class="secondary" data-expand-archive="${a.id}">Ver rondas</button>
+        ${demoLink}
         <button type="button" class="danger" data-delete-archive="${a.id}">Apagar</button>
       </div>
       <div id="archive-detail-${cssEscapeId(a.id)}" class="archive-detail hidden"></div>
@@ -575,7 +771,11 @@ async function toggleArchiveDetail(id) {
         }
         if (parts.length) detail = `<div class="round-backup-detail">${parts.join(' · ')}</div>`;
       }
-      return `<div class="round-backup-row"><div class="round-backup-row-header"><span class="round-backup-label">Ronda <strong>${b.round}</strong> — ${when}</span></div>${detail}</div>`;
+      return `<div class="round-backup-row">
+        <div class="round-backup-row-header">
+          <span class="round-backup-label">Ronda <strong>${b.round}</strong> — ${when}</span>
+          <button type="button" class="caution" data-restore-archive-id="${id}" data-restore-archive-file="${b.file}">Recuperar e continuar daqui</button>
+        </div>${detail}</div>`;
     }).join('');
     el.dataset.loaded = 'true';
   }

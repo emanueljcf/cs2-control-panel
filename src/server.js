@@ -18,6 +18,10 @@ app.use(session({
 
 app.use(express.static(path.join(paths.PROJECT_ROOT, 'public')));
 
+// Sem login - a app Android (TWA) precisa disto antes de o utilizador entrar
+// com a password do painel. Ver src/routes/mobileApp.js.
+app.use(require('./routes/mobileApp'));
+
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/status', requireAuth, require('./routes/status'));
 app.use('/api/server', requireAuth, require('./routes/server'));
@@ -29,6 +33,7 @@ app.use('/api/convars', requireAuth, require('./routes/convars'));
 app.use('/api/presets', requireAuth, require('./routes/presets'));
 app.use('/api/players', requireAuth, require('./routes/players'));
 app.use('/api/update', requireAuth, require('./routes/update'));
+app.use('/api/mods', requireAuth, require('./routes/mods'));
 
 app.listen(paths.PANEL_PORT, '127.0.0.1', () => {
   console.log(`CS2 Control Panel a correr em http://127.0.0.1:${paths.PANEL_PORT}`);
