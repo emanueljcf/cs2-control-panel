@@ -65,6 +65,17 @@ async function initDashboard() {
     const result = await api.restartRound();
     showLiveFeedback(result);
   });
+  document.getElementById('btn-restart-overtime').addEventListener('click', async () => {
+    if (!confirm('Repõe o placar tal como estava mesmo antes do prolongamento começar, descartando as rondas de prolongamento já jogadas. Continuar?')) return;
+    try {
+      const result = await api.restartFromOvertime();
+      showLiveFeedback(result);
+    } catch (err) {
+      showLiveFeedback({ applied: false, warning: err.message });
+    } finally {
+      refreshRoundBackupsStatus();
+    }
+  });
   document.getElementById('btn-revert-rounds').addEventListener('click', () => {
     const rounds = Number(document.getElementById('revert-rounds-input').value);
     if (!Number.isInteger(rounds) || rounds < 1) return;

@@ -144,7 +144,15 @@ function readRoundInfo(filePath) {
       if (!Number.isNaN(parsed.getTime())) timestampMs = parsed.getTime();
     }
 
-    return { timestamp: root.timestamp || null, timestampMs, map: root.map || null, score, players };
+    // Nº de metades já jogadas até este backup (Primeira+Segunda = so
+    // tempo regulamentar; a partir da Terceira é prolongamento - ver
+    // findOvertimeStart). Confirmado nos binarios do motor (server.dll)
+    // que só existem os literais ...Third/FourthHalfScore: o motor nao cria
+    // Fifth/Sixth para prolongamentos extra, continua a acumular nestas
+    // duas mesmo que haja mais de um prolongamento.
+    const halves = halfScoreKeys.length;
+
+    return { timestamp: root.timestamp || null, timestampMs, map: root.map || null, score, halves, players };
   } catch (_) {
     return null;
   }
@@ -187,6 +195,25 @@ function list() {
   }
   backups.sort((a, b) => b.mtimeMs - a.mtimeMs);
   return backups;
+}
+
+// Encontra o backup que marca o fim do tempo regulamentar - a última ronda
+// com só 2 metades jogadas (Primeira+Segunda), logo antes de aparecer uma
+// com mais (Terceira = já é prolongamento). É o alvo para "reiniciar desde o
+// prolongamento": repõe o placar exatamente como estava quando a partida
+// empatou, descartando as rondas de prolongamento já jogadas. Devolve null
+// se a partida ainda nao chegou a prolongamento (nenhum backup com >2
+// metades) - nesse caso nao ha nada para reiniciar.
+function findOvertimeStart() {
+  const byTimeAsc = [...list()].sort((a, b) => a.mtimeMs - b.mtimeMs);
+  let lastPreOvertime = null;
+  for (const b of byTimeAsc) {
+    const halves = b.info?.halves ?? 0;
+    if (halves > 2) break; // a partir daqui é prolongamento - para de procurar
+    lastPreOvertime = b;
+  }
+  const enteredOvertime = byTimeAsc.some((b) => (b.info?.halves ?? 0) > 2);
+  return enteredOvertime ? lastPreOvertime : null;
 }
 
 // Apaga TODOS os backups de ronda em disco (e o histórico de reversões, que
@@ -263,4 +290,4 @@ function annotateReverts(backups) {
   });
 }
 
-module.exports = { list, getPrefix, annotateReverts, clearAll, pruneOldMatches };
+module.exports = { list, getPrefix, annotateReverts, clearAll, pruneOldMatches, findOvertimeStart };

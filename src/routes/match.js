@@ -105,6 +105,24 @@ router.post('/revert-rounds', liveOnly(async (req, res) => {
   res.json({ applied: true, live: true, revertedRounds: rounds, restoredToRound: target.round });
 }));
 
+// Ao vivo: repõe o jogo tal como estava mesmo antes do prolongamento
+// começar (placar do fim do tempo regulamentar, ex. 12-12), descartando
+// as rondas de prolongamento já jogadas - ver roundBackups.findOvertimeStart.
+router.post('/restart-from-overtime', liveOnly(async (req, res) => {
+  const target = roundBackups.findOvertimeStart();
+  if (!target) {
+    return res.status(409).json({
+      applied: false,
+      error: 'A partida ainda não chegou ao prolongamento - não há nada para reiniciar.',
+    });
+  }
+
+  await rcon.restoreRoundBackup(target.file);
+  const revertedRounds = roundBackups.list().findIndex((b) => b.file === target.file);
+  revertLog.addEntry({ revertedRounds, toRound: target.round, toRoundFile: target.file });
+  res.json({ applied: true, live: true, restoredToRound: target.round });
+}));
+
 // Ao vivo: reset completo - placar a zero e volta ao aquecimento, como se o
 // mapa tivesse acabado de carregar (aguarda de novo a houseRule de nº de
 // jogadores antes de o jogo arrancar sozinho).
