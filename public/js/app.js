@@ -87,6 +87,29 @@ async function initDashboard() {
     performRevertRounds(Number(btn.dataset.revertRounds));
   });
   refreshRoundBackupsStatus();
+
+  document.querySelectorAll('.subtab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.subtab-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.subtab-content').forEach((c) => c.classList.add('hidden'));
+      document.getElementById(`subtab-${btn.dataset.subtab}`).classList.remove('hidden');
+      if (btn.dataset.subtab === 'partidas-anteriores') refreshRoundArchives();
+    });
+  });
+  document.getElementById('round-archives-list').addEventListener('click', async (e) => {
+    const expandBtn = e.target.closest('button[data-expand-archive]');
+    if (expandBtn) {
+      toggleArchiveDetail(expandBtn.dataset.expandArchive);
+      return;
+    }
+    const deleteBtn = e.target.closest('button[data-delete-archive]');
+    if (deleteBtn) {
+      if (!confirm('Apaga esta partida arquivada de vez (não dá para desfazer). Continuar?')) return;
+      await api.deleteRoundArchive(deleteBtn.dataset.deleteArchive);
+      refreshRoundArchives();
+    }
+  });
   document.getElementById('btn-reset-warmup').addEventListener('click', async () => {
     if (!confirm('Isto zera o placar e devolve o jogo ao aquecimento (ninguém é desconectado). Continuar?')) return;
     const result = await api.resetToWarmup();
@@ -500,6 +523,68 @@ function renderRoundBackupsList(backups) {
       + detail + notes
       + `</div>`;
   }).join('');
+}
+
+// Resumo de cada partida arquivada - expande para o detalhe ronda a ronda
+// (mesmo formato de renderRoundBackupsList, mas sem botões de reverter: não
+// há "reverter" para uma partida que já não está em curso).
+function renderRoundArchivesList(archives) {
+  const list = document.getElementById('round-archives-list');
+  if (!archives.length) {
+    list.innerHTML = '<p class="hint">Ainda não há partidas arquivadas.</p>';
+    return;
+  }
+  list.innerHTML = archives.map((a) => {
+    const when = a.endedAt ? formatClockTime(new Date(a.endedAt.replace(' ', 'T')).getTime()) : '';
+    const score = a.finalScore ? `Placar final ${a.finalScore.team1}-${a.finalScore.team2}` : '';
+    return `<div class="round-backup-row">
+      <div class="round-backup-row-header">
+        <span class="round-backup-label">${escapeHtml(a.map || 'mapa desconhecido')} — ${when} — ${a.rounds} ronda(s)${score ? ' — ' + score : ''}</span>
+        <button type="button" class="secondary" data-expand-archive="${a.id}">Ver rondas</button>
+        <button type="button" class="danger" data-delete-archive="${a.id}">Apagar</button>
+      </div>
+      <div id="archive-detail-${cssEscapeId(a.id)}" class="archive-detail hidden"></div>
+    </div>`;
+  }).join('');
+}
+
+// id vem do próprio sistema de ficheiros (timestamp+mapa) e pode ter
+// caracteres que o CSS não aceita num seletor de id (":" não escapado, etc.)
+// - usamos sempre querySelector/getElementById com isto, nunca o id em bruto.
+function cssEscapeId(id) {
+  return id.replace(/[^A-Za-z0-9_-]/g, '_');
+}
+
+async function toggleArchiveDetail(id) {
+  const el = document.getElementById(`archive-detail-${cssEscapeId(id)}`);
+  if (!el) return;
+  if (!el.classList.contains('hidden')) {
+    el.classList.add('hidden');
+    return;
+  }
+  if (!el.dataset.loaded) {
+    const { backups } = await api.getRoundArchiveDetail(id);
+    el.innerHTML = backups.map((b) => {
+      const when = b.info?.timestampMs ? formatClockTime(b.info.timestampMs) : '';
+      let detail = '';
+      if (b.info) {
+        const parts = [];
+        if (b.info.score) parts.push(`Placar ${b.info.score.team1}-${b.info.score.team2}`);
+        if (b.info.players?.length) {
+          parts.push(b.info.players.map((p) => `${escapeHtml(p.name)} ${p.kills}K/${p.deaths}D/${p.assists}A`).join(' · '));
+        }
+        if (parts.length) detail = `<div class="round-backup-detail">${parts.join(' · ')}</div>`;
+      }
+      return `<div class="round-backup-row"><div class="round-backup-row-header"><span class="round-backup-label">Ronda <strong>${b.round}</strong> — ${when}</span></div>${detail}</div>`;
+    }).join('');
+    el.dataset.loaded = 'true';
+  }
+  el.classList.remove('hidden');
+}
+
+async function refreshRoundArchives() {
+  const { archives } = await api.getRoundArchives();
+  renderRoundArchivesList(archives);
 }
 
 async function refreshRoundBackupsStatus() {

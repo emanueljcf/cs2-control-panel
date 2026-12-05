@@ -56,6 +56,10 @@ module.exports = {
   AUTH_JSON: path.join(PROJECT_ROOT, 'config', 'auth.json'),
   RUNTIME_JSON: path.join(PROJECT_ROOT, 'state', `runtime.${currentEnv()}.json`),
   BACKUPS_DIR: path.join(PROJECT_ROOT, 'backups', 'cfg-snapshots'),
+  // Por ambiente, tal como RUNTIME_JSON/SERVER_JSON - dev e produção são
+  // servidores CS2 diferentes, as partidas arquivadas de um não fazem
+  // sentido misturadas com as do outro.
+  ROUND_HISTORY_ARCHIVE_DIR: path.join(PROJECT_ROOT, 'backups', 'round-history-archive', currentEnv()),
   STEAMCMD_EXE: resolveSteamCmdPath(),
   APPMANIFEST_730: path.join(CS2_ROOT, 'steamapps', 'appmanifest_730.acf'),
 };

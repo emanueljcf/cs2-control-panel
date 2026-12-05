@@ -90,6 +90,25 @@ h2 {
 .tab-btn:hover { color: var(--text); }
 .tab-btn.active { color: var(--text); border-bottom-color: var(--accent); }
 
+/* ---------- Sub-tabs (dentro de uma secção, ex. Partida atual / Partidas anteriores) ---------- */
+.subtabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  margin: 12px 0 10px;
+}
+.subtab-btn {
+  background: none;
+  color: var(--muted);
+  padding: 6px 12px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  font-size: 13px;
+  font-weight: 550;
+}
+.subtab-btn:hover { color: var(--text); }
+.subtab-btn.active { color: var(--text); border-bottom-color: var(--accent); }
+
 /* ---------- Layout ---------- */
 .page-grid { max-width: 1120px; margin: 0 auto; }
 .row { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 16px; }
