@@ -63,6 +63,11 @@ function defaultServerJson() {
     // Regras gerais do servidor (ver convarRegistry.houseRule) - aplicam-se
     // sempre, em todos os modos/presets, por cima de tudo o resto.
     houseRules: {},
+    // Não é um convar do motor (não vai para nenhum .cfg) - é só o painel a
+    // decidir se apaga os backups de ronda da partida anterior assim que vê
+    // uma partida nova começar, e todos quando o servidor é desligado (ver
+    // roundBackups.pruneOldMatches/clearAll).
+    autoClearRoundHistory: true,
   };
 }
 

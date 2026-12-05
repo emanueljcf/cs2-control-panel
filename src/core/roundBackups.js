@@ -120,8 +120,22 @@ function readRoundInfo(filePath) {
       }
     }
 
-    const score = root.FirstHalfScore
-      ? { team1: Number(root.FirstHalfScore.team1 ?? 0), team2: Number(root.FirstHalfScore.team2 ?? 0) }
+    // O motor guarda o placar por "metade" (FirstHalfScore, SecondHalfScore,
+    // e em prolongamento provavelmente mais chaves "...HalfScore") -
+    // FirstHalfScore fica CONGELADO no valor do intervalo assim que a 2ª
+    // parte começa (confirmado nesta sessão: rondas 13-24 de uma partida
+    // real tinham todas o mesmo FirstHalfScore "5-7"). O placar verdadeiro
+    // a cada momento é a SOMA de todas as metades já jogadas até aqui, por
+    // isso soma-se qualquer chave "*HalfScore" em vez de usar só a primeira.
+    const halfScoreKeys = Object.keys(root).filter((k) => /HalfScore$/i.test(k));
+    const score = halfScoreKeys.length
+      ? halfScoreKeys.reduce((acc, k) => {
+        const half = root[k];
+        return {
+          team1: acc.team1 + Number(half?.team1 ?? 0),
+          team2: acc.team2 + Number(half?.team2 ?? 0),
+        };
+      }, { team1: 0, team2: 0 })
       : null;
 
     let timestampMs = null;
@@ -175,6 +189,44 @@ function list() {
   return backups;
 }
 
+// Apaga TODOS os backups de ronda em disco (e o histórico de reversões, que
+// deixa de fazer sentido sem os ficheiros a que se refere). Usado quando o
+// servidor é desligado - nessa altura não há "próxima ronda" para preservar,
+// por isso não há razão para distinguir partida atual de partidas antigas.
+function clearAll() {
+  if (!settingsStore.getServer().autoClearRoundHistory) return 0;
+  const backups = list();
+  for (const b of backups) {
+    try { fs.unlinkSync(path.join(paths.CS2_CSGO_DIR, b.file)); } catch (_) { /* já não existe */ }
+  }
+  revertLog.clear();
+  return backups.length;
+}
+
+// Chamado sempre que aparece um novo backup round00: é o próprio motor a
+// confirmar que uma partida nova começou agora mesmo (reinicia a contagem de
+// rondas só no início de uma partida - ver nota em list() sobre números de
+// ronda poderem repetir-se entre partidas). Qualquer backup escrito ANTES
+// desse round00 pertence, por definição, a uma partida já terminada - a
+// partir daqui o histórico mostrado na UI só tem rondas desta partida.
+// Nunca apaga o round00 mais recente nem nada escrito depois dele, por isso
+// nunca arrisca cortar o histórico de reverter rondas de uma partida em curso.
+function pruneOldMatches() {
+  if (!settingsStore.getServer().autoClearRoundHistory) return 0;
+  const backups = list();
+  const newestRound0 = backups
+    .filter((b) => b.round === 0)
+    .sort((a, b) => b.mtimeMs - a.mtimeMs)[0];
+  if (!newestRound0) return 0;
+
+  const stale = backups.filter((b) => b.mtimeMs < newestRound0.mtimeMs);
+  for (const b of stale) {
+    try { fs.unlinkSync(path.join(paths.CS2_CSGO_DIR, b.file)); } catch (_) { /* já não existe */ }
+  }
+  if (stale.length) revertLog.clear();
+  return stale.length;
+}
+
 // Anota cada backup com o histórico de reversões do painel (revertLog):
 // - revertPoints: esta ronda foi, em algum momento, o destino de um
 //   "reverter rondas" (ponto a partir do qual o jogo recomeçou).
@@ -211,4 +263,4 @@ function annotateReverts(backups) {
   });
 }
 
-module.exports = { list, getPrefix, annotateReverts };
+module.exports = { list, getPrefix, annotateReverts, clearAll, pruneOldMatches };

@@ -4,6 +4,7 @@ const path = require('path');
 const paths = require('./config/paths');
 const requireAuth = require('./middleware/requireAuth');
 const processManager = require('./core/processManager');
+const roundBackupWatcher = require('./core/roundBackupWatcher');
 
 const app = express();
 
@@ -44,3 +45,9 @@ processManager.start()
     else if (result.reason === 'already-running') console.log('Servidor CS2 já estava a correr.');
   })
   .catch((err) => console.error('Arranque automático do servidor CS2 falhou:', err.message));
+
+// Observa a pasta csgo/ para limpar o histórico de rondas da partida
+// anterior assim que uma nova partida começa (ver roundBackupWatcher) -
+// independente do servidor ter sido arrancado por esta chamada ou já estar
+// a correr de antes.
+roundBackupWatcher.start();

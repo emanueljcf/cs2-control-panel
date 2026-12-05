@@ -639,6 +639,7 @@ async function loadServerSettings() {
   const fields = convarsCache.convars.filter((c) => c.modes.includes('*') || c.houseRule);
   const form = document.getElementById('server-settings-form');
   form.innerHTML = renderFieldsGrouped(fields, (f) => (f.houseRule ? (settings.houseRules || {})[f.key] : settings[f.key]));
+  document.getElementById('auto-clear-round-history').value = String(settings.autoClearRoundHistory !== false);
 }
 
 async function saveServerSettings() {
@@ -649,6 +650,7 @@ async function saveServerSettings() {
     const el = form.querySelector(`[data-key="${entry.key}"]`);
     if (el) changes[entry.key] = readFieldValue(entry, el);
   });
+  changes.autoClearRoundHistory = document.getElementById('auto-clear-round-history').value === 'true';
   const result = await api.putServerSettings(changes);
   const feedback = document.getElementById('server-settings-feedback');
   feedback.textContent = result.warnings.length ? result.warnings.join(' ') : 'Guardado e aplicado.';
