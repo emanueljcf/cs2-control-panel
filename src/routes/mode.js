@@ -1,7 +1,22 @@
 const express = require('express');
 const settingsStore = require('../core/settingsStore');
+const registry = require('../core/convarRegistry');
 const rcon = require('../core/rcon');
 const processManager = require('../core/processManager');
+
+// O motor nem sempre reexecuta o gamemode_X.cfg (com o mp_backup_round_file
+// certo para esse modo - ver cfgGenerator.generateMode) ao trocar de modo
+// sem trocar de mapa (confirmado nesta sessão: ficou vazio ao vivo depois
+// de mudar de deathmatch para competitivo no mesmo mapa). Por isso aplica-se
+// sempre este convar explicitamente a seguir à troca, em vez de confiar só
+// no changelevel para o repor.
+async function applyBackupRoundFileForMode(mode, server) {
+  if (mode === 'deathmatch') {
+    return rcon.setConvar('mp_backup_round_file', '""');
+  }
+  const configured = server.houseRules?.mp_backup_round_file ?? registry.get('mp_backup_round_file').default;
+  return rcon.setConvar('mp_backup_round_file', configured ? `"${configured}"` : '""');
+}
 
 const router = express.Router();
 
@@ -24,6 +39,7 @@ router.post('/change', async (req, res) => {
   if (status.running && rcon.isConfigured()) {
     try {
       await rcon.changeMode(gameType, gameMode, server.activeMap);
+      await applyBackupRoundFileForMode(mode, server);
       server.activeMode = mode;
       server.activePresetId = null;
       settingsStore.setServer(server);
