@@ -58,6 +58,11 @@ module.exports = {
   // painel escreve, para as escolhas do admin sobreviverem a um "Atualizar
   // mods" e a um restart (ver src/core/matchzySettings.js).
   CS2_MATCHZY_CFG_OVERRIDE: path.join(CS2_ROOT, 'game', 'csgo', 'cfg', 'MatchZy', 'config_override.cfg'),
+  // Onde o MatchZy grava as demos quando está em "Modo de partida"
+  // (matchzy_demo_path, default "MatchZy/" - não editado por este painel,
+  // por isso assume-se o default). Nada a ver com game/csgo/cfg/MatchZy
+  // acima (esse é config/config_override.cfg).
+  CS2_MATCHZY_DEMO_DIR: path.join(CS2_ROOT, 'game', 'csgo', 'MatchZy'),
   TEMPLATES_DIR: path.join(PROJECT_ROOT, 'config', 'templates'),
   GAMEMODES_DIR: path.join(PROJECT_ROOT, 'config', 'gamemodes'),
   PRESETS_JSON: path.join(PROJECT_ROOT, 'config', 'presets.json'),
