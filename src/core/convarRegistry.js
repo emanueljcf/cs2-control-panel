@@ -108,6 +108,20 @@ const CONVARS = [
     ], default: 1, modes: MODES, liveApplicable: true },
   { key: 'mp_friendlyfire', label: 'Dano entre aliados (friendly fire)', category: 'Jogadores', type: 'bool', default: true, modes: MODES, liveApplicable: true },
 
+  // --- GOTV / Demos ---
+  // SourceTV nativo do motor - a única forma de gravar a partida TODA (todos
+  // os jogadores), ao contrário do "record"/"_record" (cheat, só a
+  // perspetiva de um jogador). tv_port TEM de ser diferente da porta de jogo
+  // de qualquer outro servidor nesta rede (ex. o ambiente de teste usa
+  // 27020) - ver config/server.production.json para o valor real escolhido.
+  // tv_port não é liveApplicable: o motor só liga o GOTV à porta configurada
+  // quando tv_enable arranca, por isso mudar a porta a meio de uma sessão
+  // em que o GOTV já está ligado pode não voltar a ligar corretamente -
+  // fica para o próximo arranque, tal como "port" abaixo.
+  { key: 'tv_enable', label: 'Ativar GOTV (SourceTV)', category: 'GOTV / Demos', type: 'bool', default: false, modes: ['*'], liveApplicable: true },
+  { key: 'tv_autorecord', label: 'Gravar automaticamente todas as partidas (demo GOTV)', category: 'GOTV / Demos', type: 'bool', default: false, modes: ['*'], liveApplicable: true },
+  { key: 'tv_port', label: 'Porta do GOTV (diferente da porta de jogo de qualquer servidor na rede)', category: 'GOTV / Demos', type: 'int', min: 1024, max: 65535, step: 1, default: 27020, modes: ['*'], liveApplicable: false, liveApplicableReason: 'viaRestartOnly' },
+
   // --- Servidor (nível global, não por modo) ---
   { key: 'hostname', label: 'Nome do servidor', category: 'Servidor', type: 'string', default: 'Servidor LAN CS2', modes: ['*'], liveApplicable: true },
   { key: 'sv_password', label: 'Password do servidor', category: 'Servidor', type: 'string', default: '', modes: ['*'], liveApplicable: true },

@@ -71,8 +71,19 @@ function defaultServerJson() {
   };
 }
 
+// Preenche com o default do registry qualquer convar global (modes: ['*'])
+// que ainda não exista no server.json guardado - acontece sempre que se
+// acrescenta um novo convar global aqui depois de já haver ficheiros
+// server.<env>.json antigos em disco (ex. tv_enable/tv_autorecord/tv_port
+// acrescentados numa sessão posterior à criação do ficheiro).
 function getServer() {
-  return readJson(paths.SERVER_JSON, defaultServerJson());
+  const server = readJson(paths.SERVER_JSON, defaultServerJson());
+  for (const entry of registry.CONVARS) {
+    if (entry.modes.includes('*') && !(entry.key in server)) {
+      server[entry.key] = entry.default;
+    }
+  }
+  return server;
 }
 
 function setServer(data) {

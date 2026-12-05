@@ -91,7 +91,12 @@ function generateServerCfg() {
   const server = settingsStore.getServer();
 
   const templateText = fs.readFileSync(templatePath, 'utf8');
-  const overrides = { rcon_password: server.rcon_password || '' };
+  const overrides = {
+    rcon_password: server.rcon_password || '',
+    tv_enable: server.tv_enable || false,
+    tv_autorecord: server.tv_autorecord || false,
+    tv_port: server.tv_port || 27020,
+  };
   let body = applyOverridesToTemplate(templateText, overrides, {});
   if (!body.includes('mapcyclefile')) {
     body += '\nmapcyclefile "mapcycle.txt"\n';
