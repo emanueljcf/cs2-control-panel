@@ -34,6 +34,13 @@ const CONVARS = [
   // --- Rondas / vitória ---
   { key: 'mp_maxrounds', label: 'Nº de rondas da partida', category: 'Rondas', type: 'int', min: 0, max: 99, step: 1, default: 24, modes: MODES, liveApplicable: true },
   { key: 'mp_match_can_clinch', label: 'Permitir vitória antecipada (mercy rule)', category: 'Rondas', type: 'bool', default: true, modes: MODES, liveApplicable: true },
+  // Sem isto, um empate (ex. 12-12 em competitivo) termina a partida
+  // mesmo empatada - sem decider. mp_overtime_maxrounds tem de ser par
+  // (metade para cada lado); mp_overtime_startmoney é o dinheiro dado a
+  // cada jogador no início de cada prolongamento.
+  { key: 'mp_overtime_enable', label: 'Prolongamento em caso de empate', category: 'Rondas', type: 'bool', default: true, modes: MODES, liveApplicable: true },
+  { key: 'mp_overtime_maxrounds', label: 'Nº de rondas por prolongamento (par)', category: 'Rondas', type: 'int', min: 2, max: 20, step: 2, default: 6, modes: MODES, liveApplicable: true },
+  { key: 'mp_overtime_startmoney', label: 'Dinheiro inicial no prolongamento', category: 'Rondas', type: 'int', min: 0, max: 16000, step: 500, default: 10000, modes: MODES, liveApplicable: true },
   { key: 'mp_match_restart_delay', label: 'Segundos até reiniciar após o fim da partida', category: 'Rondas', type: 'int', min: 1, max: 60, step: 1, default: 15, modes: MODES, liveApplicable: true },
   { key: 'mp_endmatch_votenextmap', label: 'Votação para o próximo mapa no fim da partida', category: 'Rondas', type: 'bool', default: true, modes: MODES, liveApplicable: true },
   { key: 'mp_endmatch_votenextmap_keepcurrent', label: 'Incluir o mapa atual nas opções de voto', category: 'Rondas', type: 'bool', default: true, modes: MODES, liveApplicable: true },
