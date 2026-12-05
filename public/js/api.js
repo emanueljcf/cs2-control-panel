@@ -85,6 +85,7 @@ const api = {
   checkModsUpdate: () => apiFetch('/api/mods/update/check'),
   runModsUpdate: () => apiFetch('/api/mods/update/run', { method: 'POST' }),
   getModsUpdateStatus: () => apiFetch('/api/mods/update/status'),
+  getMatchzyCurrentMatch: () => apiFetch('/api/mods/matchzy/current-match'),
 
   getPresets: () => apiFetch('/api/presets'),
   savePreset: (name, baseMode, overrides, rawOverrides) => apiFetch('/api/presets', { method: 'POST', body: JSON.stringify({ name, baseMode, overrides, rawOverrides }) }),

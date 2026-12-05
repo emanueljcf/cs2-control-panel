@@ -343,6 +343,7 @@ function switchTab(tab) {
   if (tab === 'mods') {
     refreshModsStatus();
     loadMatchzySettings();
+    refreshMatchzyMatchReport();
   }
 }
 
@@ -366,6 +367,51 @@ async function refreshModsStatus() {
     feedback.textContent = err.message || 'Não foi possível obter o estado dos mods.';
     feedback.className = 'warning';
     return null;
+  }
+}
+
+function formatBytes(bytes) {
+  if (!bytes) return '0 MB';
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+// Só leitura - nada aqui tem botão de reverter/recuperar, ver hint fixo no
+// HTML para o porquê. Aparece só quando houver mesmo rondas/demos do
+// MatchZy por ver (passado ou presente - mesmo já "Adormecido" de novo,
+// fica visível o que ficou gravado enquanto esteve em Modo de partida).
+async function refreshMatchzyMatchReport() {
+  const card = document.getElementById('matchzy-match-card');
+  try {
+    const report = await api.getMatchzyCurrentMatch();
+    const hasData = report.rounds.length > 0 || report.demos.length > 0;
+    card.classList.toggle('hidden', !hasData);
+    if (!hasData) return;
+
+    document.getElementById('matchzy-match-demos').innerHTML = report.demos.map((d) => {
+      const when = formatClockTime(d.mtimeMs);
+      return `<p class="hint">🎥 ${escapeHtml(d.file)} — ${when} — ${formatBytes(d.sizeBytes)} — `
+        + `<a href="/api/mods/matchzy/demo/${encodeURIComponent(d.file)}">Descarregar</a></p>`;
+    }).join('');
+
+    document.getElementById('matchzy-match-rounds').innerHTML = report.rounds.map((r) => {
+      const when = r.info?.timestampMs ? formatClockTime(r.info.timestampMs) : formatRelativeTime(r.mtimeMs);
+      let detail = '';
+      if (r.info) {
+        const parts = [];
+        if (r.info.score) parts.push(`Placar ${r.info.score.team1}-${r.info.score.team2}`);
+        if (r.info.map) parts.push(escapeHtml(r.info.map));
+        if (r.info.players?.length) {
+          parts.push(r.info.players.map((p) => `${escapeHtml(p.name)} ${p.kills}K/${p.deaths}D/${p.assists}A`).join(' · '));
+        }
+        if (parts.length) detail = `<div class="round-backup-detail">${parts.join(' · ')}</div>`;
+      }
+      return `<div class="round-backup-row">
+        <div class="round-backup-row-header">
+          <span class="round-backup-label">Ronda <strong>${r.round}</strong> — ${when}</span>
+        </div>${detail}</div>`;
+    }).join('');
+  } catch (_) {
+    card.classList.add('hidden');
   }
 }
 

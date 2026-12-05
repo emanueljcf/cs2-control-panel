@@ -4,6 +4,7 @@ const rcon = require('../core/rcon');
 const processManager = require('../core/processManager');
 const matchzyRegistry = require('../core/matchzyRegistry');
 const matchzySettings = require('../core/matchzySettings');
+const matchzyMatch = require('../core/matchzyMatch');
 const modsUpdate = require('../core/modsUpdate');
 
 const router = express.Router();
@@ -42,6 +43,19 @@ router.put('/matchzy/settings', async (req, res) => {
   } catch (err) {
     res.status(500).json({ applied: false, error: err.message });
   }
+});
+
+// Só para ver - rondas/demos que o MatchZy gravou com o nome dele enquanto
+// geria a partida sozinho (Modo de partida). Nunca há "reverter" aqui, ver
+// nota em core/matchzyMatch.js.
+router.get('/matchzy/current-match', (req, res) => {
+  res.json(matchzyMatch.getReport());
+});
+
+router.get('/matchzy/demo/:file', (req, res) => {
+  const demoPath = matchzyMatch.getDemoPath(req.params.file);
+  if (!demoPath) return res.status(404).json({ error: 'Essa demo já não existe.' });
+  res.download(demoPath);
 });
 
 // Só consulta o GitHub (releases) - nunca descarrega nada.
