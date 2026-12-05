@@ -185,9 +185,9 @@ async function unbanId(id) {
 // equivalente: o motor não expõe nenhum comando de servidor para forçar a
 // equipa de um jogador ligado (confirmado via "find jointeam/changeteam/
 // switchteam/forceteam/movetoteam" - todos sem resultados). Isso só seria
-// possível com um plugin de administração (MatchZy/CS2Fixes via
-// MetaMod+CounterStrikeSharp), que nesta instalação está incompativel com a
-// build atual do motor (crash confirmado em sessão anterior).
+// possível com um plugin de administração (MatchZy via
+// MetaMod+CounterStrikeSharp - ver src/core/mods.js, já instalado e
+// validado em cs2server-test nesta sessão).
 async function moveBotToTeam(name, team) {
   await command(`bot_kick ${name}`);
   return command(team === 'ct' ? 'bot_add_ct' : 'bot_add_t');

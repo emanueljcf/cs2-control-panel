@@ -63,12 +63,14 @@ Alguém sem Claude Code e sem conhecimentos técnicos deve conseguir, a partir d
    - Já implementado o essencial: um clique no atalho do ambiente de trabalho arranca painel + servidor CS2 juntos (ver acima). Isto ainda exige esse clique depois de reiniciar a máquina.
    - Em falta, se for preciso zero cliques: Tarefa Agendada a correr `Iniciar.bat`/`Iniciar-Painel.bat` no logon do Windows.
 
-## Bloqueado / a retomar antes disto fazer sentido por completo
+## Resolvido
 
-- **Ronda de faca (MatchZy)**: instalação de MetaMod:Source 2.0 (build 1491, dev branch) + CounterStrikeSharp (via bundle MatchZy 0.9.3 "with-cssharp") causou um **access violation** no arranque do CS2 na instância de teste (ficheiros ainda guardados localmente em `Downloads\cs2-plugins`, e já copiados mas desativados em `C:\cs2server-test` — o `gameinfo.gi` foi revertido para a instância arrancar normalmente). Antes de incluir isto no instalador automático, é preciso encontrar uma combinação de versões estável.
-  - MetaMod usado: `https://github.com/alliedmodders/metamod-source/releases/download/2.0.0.1491/mmsource-2.0.0-git1491-windows.zip`
-  - MatchZy usado: `https://github.com/shobhit-pathak/MatchZy/releases/download/0.9.3/MatchZy-0.9.3-with-cssharp-windows.zip`
-  - MatchZy tem ronda de faca nativa e ativa por defeito (`matchzy_knife_enabled_default true`, `matchzy_autostart_mode 1`) — vale a pena manter como plugin de escolha quando a incompatibilidade for resolvida.
+- **Ronda de faca (MatchZy) — crash do MetaMod/CounterStrikeSharp resolvido (2026-12-05)**: a tentativa anterior (build 1491 + bundle MatchZy "with-cssharp") dava **access violation** no arranque. Repetiu-se o teste, só em `cs2server-test` (nunca em produção), com versões mais recentes: MetaMod:Source `2.0.0.1494` + CounterStrikeSharp `v1.0.381` (variante "with-runtime" Windows). Resultado: **arrancou sem crashar**, confirmado por RCON (`meta version` → Metamod:Source 2.0.0-dev+1494; `meta list` → CounterStrikeSharp v1.0.381 carregado; `css_plugins list` → 0 plugins, como esperado sem MatchZy instalado ainda).
+  - **Causa real do bloqueio não era a versão, era a ordem no `gameinfo.gi`**: a linha `Game csgo/addons/metamod` tem de vir **antes** da linha `Game csgo` em `SearchPaths` — o motor Source 2 resolve por ordem e para no primeiro `server.dll` que encontrar, por isso com a linha do MetaMod depois de `Game csgo` o override nunca era usado (não crashava, mas também não carregava nada). Colocada antes, carrega corretamente.
+  - MetaMod usado: `https://github.com/alliedmodders/metamod-source/releases/download/2.0.0.1494/mmsource-2.0.0-git1494-windows.zip`
+  - CounterStrikeSharp usado: `https://github.com/roflmuffin/CounterStrikeSharp/releases/download/v1.0.381/counterstrikesharp-with-runtime-windows-1.0.381.zip`
+  - Próximo passo (ainda não feito): instalar o MatchZy por cima disto (continua a ter ronda de faca nativa: `matchzy_knife_enabled_default true`, `matchzy_autostart_mode 1`) e testar de novo, só em `cs2server-test`, antes de considerar produção.
+  - Depois do teste, `cs2server-test` foi parado de forma limpa (`quit` via RCON) — ficou com o MetaMod/CounterStrikeSharp instalados e a linha do `gameinfo.gi` já na ordem correta, prontos para o próximo passo (instalar o MatchZy).
 
 ## Pré-requisito antes de sequer começar isto
 

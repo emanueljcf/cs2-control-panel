@@ -8,3 +8,5 @@ config/auth.json
 config/server.*.json
 *.log
 dist/
+mods-cache/
+
